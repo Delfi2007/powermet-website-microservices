@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Search - PowerMet Smart Meter</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            background: rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+        .nav-link:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        .page-title {
+            font-size: 2.5em;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .search-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+        .search-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        .form-group input, .form-group select {
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+        .search-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79,172,254,0.3);
+        }
+        .results-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .device-card {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+        .device-card:hover {
+            border-color: #4facfe;
+            transform: translateX(5px);
+        }
+        .device-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .device-id {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        .device-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        .status-online { background: #d4edda; color: #155724; }
+        .status-offline { background: #f8d7da; color: #721c24; }
+        .status-maintenance { background: #fff3cd; color: #856404; }
+        .device-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+        .detail-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 2px;
+        }
+        .detail-value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        .device-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+        .btn-view { background: #4facfe; color: white; }
+        .btn-config { background: #28a745; color: white; }
+        .btn-reset { background: #dc3545; color: white; }
+        .action-btn:hover {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">🔍 Device Search</div>
+            <div class="nav-links">
+                <a href="discom-portal.html" class="nav-link">← Back to DISCOM Portal</a>
+                <a href="smart-meter-dashboard.html" class="nav-link">Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1 class="page-title">🔍 Smart Meter Device Search</h1>
+        
+        <div class="search-section">
+            <h3>Search Devices</h3>
+            <div class="search-form">
+                <div class="form-group">
+                    <label>Device ID</label>
+                    <input type="text" id="deviceId" placeholder="ESP32_001">
+                </div>
+                <div class="form-group">
+                    <label>Serial Number</label>
+                    <input type="text" id="serialNumber" placeholder="SM001245">
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="status">
+                        <option value="">All Statuses</option>
+                        <option value="online">Online</option>
+                        <option value="offline">Offline</option>
+                        <option value="maintenance">Maintenance</option>
+                    </select>
+                </div>
+                <button class="search-btn" onclick="searchDevices()">🔍 Search</button>
+            </div>
+        </div>
+
+        <div class="results-section">
+            <h3>Device Results <span id="resultCount">(5 devices found)</span></h3>
+            <div id="deviceResults">
+                <!-- Device results will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Load the data management system -->
+    <script src="js/smart-meter-data.js"></script>
+    
+    <script>
+        let allDevices = [];
+
+        function loadRealDevices() {
+            // Load devices from real dataset
+            if (window.getDevices) {
+                allDevices = window.getDevices();
+            } else {
+                // Fallback to sample data
+                allDevices = [
+                    {
+                        id: 'ESP32_001',
+                        serial: 'SM001245',
+                        location: 'Block A, Sector 15',
+                        status: 'online',
+                        lastReading: '2 minutes ago',
+                        voltage: '230.5V',
+                        current: '5.2A',
+                        power: '1198.6W',
+                        energy: '15.75 kWh'
+                    }
+                ];
+            }
+            renderDevices(allDevices);
+        }
+
+        function renderDevices(devices) {
+            const resultsContainer = document.getElementById('deviceResults');
+            document.getElementById('resultCount').textContent = `(${devices.length} devices found)`;
+            
+            resultsContainer.innerHTML = devices.map(device => `
+                <div class="device-card">
+                    <div class="device-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div class="device-id">${device.id}</div>
+                        <div class="device-status status-${device.status}">
+                            ${device.status.toUpperCase()}
+                        </div>
+                    </div>
+                    <div class="device-details">
+                        <div class="detail-item">
+                            <div class="detail-label">Serial Number</div>
+                            <div class="detail-value">${device.serial}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Location</div>
+                            <div class="detail-value">${device.location}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Last Reading</div>
+                            <div class="detail-value">${device.lastReading}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Voltage</div>
+                            <div class="detail-value">${device.voltage}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Current</div>
+                            <div class="detail-value">${device.current}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Power</div>
+                            <div class="detail-value">${device.power}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Total Energy</div>
+                            <div class="detail-value">${device.energy}</div>
+                        </div>
+                    </div>
+                    <div class="device-actions">
+                        <button class="action-btn btn-view" onclick="viewDevice('${device.id}')">📊 View Details</button>
+                        <button class="action-btn btn-config" onclick="configDevice('${device.id}')">⚙️ Configure</button>
+                        <button class="action-btn btn-reset" onclick="resetDevice('${device.id}')">🔄 Reset</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function searchDevices() {
+            const deviceId = document.getElementById('deviceId').value.toLowerCase();
+            const serialNumber = document.getElementById('serialNumber').value.toLowerCase();
+            const status = document.getElementById('status').value;
+
+            let filteredDevices = allDevices.filter(device => {
+                const matchesId = !deviceId || device.id.toLowerCase().includes(deviceId);
+                const matchesSerial = !serialNumber || device.serial.toLowerCase().includes(serialNumber);
+                const matchesStatus = !status || device.status === status;
+                
+                return matchesId && matchesSerial && matchesStatus;
+            });
+
+            renderDevices(filteredDevices);
+        }
+
+        function viewDevice(deviceId) {
+            if (deviceId === 'ESP32_001') {
+                // Redirect to live data page for the primary meter
+                window.location.href = 'esp32-live-data.html';
+            } else {
+                alert(`📊 Viewing detailed analytics for ${deviceId}\n\nRedirecting to device analytics dashboard...`);
+            }
+        }
+
+        function configDevice(deviceId) {
+            window.location.href = 'device-config.html?device=' + deviceId;
+        }
+
+        function resetDevice(deviceId) {
+            if (confirm(`Are you sure you want to reset device ${deviceId}?`)) {
+                alert(`🔄 Reset command sent to ${deviceId}\n\nDevice will restart in 30 seconds.`);
+            }
+        }
+
+        // Update device data when real-time updates arrive
+        window.addEventListener('meterDataUpdate', (event) => {
+            const reading = event.detail;
+            // Update ESP32_001 with live data
+            const device = allDevices.find(d => d.id === 'ESP32_001');
+            if (device) {
+                device.voltage = reading.voltage + 'V';
+                device.current = reading.current + 'A';
+                device.power = (parseFloat(reading.kw) * 1000).toFixed(1) + 'W';
+                device.energy = reading.historical_kwh + ' kWh';
+                device.lastReading = 'Live now';
+                renderDevices(allDevices);
+            }
+        });
+
+        // Load real devices on page load
+        window.addEventListener('load', function() {
+            setTimeout(() => {
+                loadRealDevices();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

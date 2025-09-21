@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Tamil Nadu Smart Grid Network Map - DISCOM Portal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dat-gui/0.7.9/dat.gui.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0c4a6e 0%, #1e40af 50%, #7c3aed 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 1rem 2rem;
+            z-index: 200;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            margin-left: 1rem;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        #info-panel {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            min-width: 350px;
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        #info-panel.hidden {
+            transform: translateX(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        #controls {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            min-width: 280px;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        #controls.hidden {
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Panel toggle buttons */
+        .panel-toggle {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            width: 40px;
+            height: 80px;
+            border-radius: 0 10px 10px 0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            z-index: 110;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .panel-toggle:hover {
+            background: rgba(0, 0, 0, 0.9);
+            width: 45px;
+        }
+
+        .panel-toggle.left {
+            left: 0;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .panel-toggle.right {
+            right: 0;
+            border-radius: 10px 0 0 10px;
+        }
+
+        .panel-toggle.left.panel-hidden {
+            left: -40px;
+        }
+
+        .panel-toggle.right.panel-hidden {
+            right: -40px;
+        }
+
+        /* Fullscreen view toggle */
+        .fullscreen-toggle {
+            position: absolute;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            z-index: 110;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .fullscreen-toggle:hover {
+            background: rgba(0, 0, 0, 0.9);
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        .zone-info {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid;
+        }
+
+        .zone-urban { border-left-color: #3b82f6; }
+        .zone-rural { border-left-color: #10b981; }
+        .zone-industrial { border-left-color: #f59e0b; }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-normal { background: #10b981; }
+        .status-warning { background: #f59e0b; }
+        .status-critical { background: #ef4444; }
+        .status-tampered { background: #dc2626; animation: flash 1s infinite; }
+
+        @keyframes flash {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .control-group h3 {
+            margin: 0 0 10px 0;
+            color: #60a5fa;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 3px;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .control-btn:hover {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            transform: translateY(-1px);
+        }
+
+        .control-btn.active {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+
+        .legend {
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #60a5fa;
+        }
+
+        .alert-section {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .alert-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            padding: 8px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 6px;
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 1.5rem;
+            z-index: 150;
+        }
+
+        /* Scroll controls */
+        .scroll-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 25px;
+            border-radius: 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 200;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .scroll-bar {
+            width: 300px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .scroll-thumb {
+            width: 40px;
+            height: 12px;
+            background: linear-gradient(90deg, #60a5fa, #3b82f6);
+            border-radius: 6px;
+            position: absolute;
+            top: -3px;
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+
+        .scroll-thumb:hover {
+            background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+            height: 14px;
+            top: -4px;
+        }
+
+        .scroll-thumb:active {
+            cursor: grabbing;
+        }
+
+        .zoom-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .zoom-btn {
+            width: 35px;
+            height: 35px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .zoom-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .view-indicator {
+            color: white;
+            font-size: 0.9rem;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        /* Enhanced city visualization styles */
+        .city-buildings {
+            position: relative;
+        }
+
+        .building-glow {
+            box-shadow: 0 0 20px rgba(79, 172, 254, 0.6);
+            animation: buildingPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes buildingPulse {
+            0%, 100% { 
+                box-shadow: 0 0 20px rgba(79, 172, 254, 0.4);
+                transform: scale(1);
+            }
+            50% { 
+                box-shadow: 0 0 30px rgba(79, 172, 254, 0.8);
+                transform: scale(1.02);
+            }
+        }
+
+        .network-connection {
+            stroke: #60a5fa;
+            stroke-width: 2;
+            fill: none;
+            stroke-dasharray: 5,5;
+            animation: dashFlow 2s linear infinite;
+        }
+
+        @keyframes dashFlow {
+            to {
+                stroke-dashoffset: -10;
+            }
+        }
+
+        /* Mini-map */
+        .mini-map {
+            position: absolute;
+            top: 100px;
+            right: 350px;
+            width: 200px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            z-index: 150;
+            backdrop-filter: blur(10px);
+        }
+
+        .mini-map canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+        }
+
+        .mini-map-label {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+        
+        .gateway {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .meter {
+            color: #3498db;
+        }
+        
+        .relay {
+            color: #f39c12;
+        }
+        
+        .stats {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .legend {
+            margin-top: 15px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        #back-button {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 1000;
+        }
+        
+        #back-button:hover {
+            background: #2980b9;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">🗺️ Tamil Nadu Smart Grid Network - 3D Visualization</div>
+        <div>
+            <button class="nav-btn" onclick="goBack()">← Back to DISCOM Portal</button>
+            <button class="nav-btn" onclick="resetView()">🔄 Reset View</button>
+        </div>
+    </div>
+
+    <div id="loading">Loading Tamil Nadu Smart Grid Network...</div>
+
+    <!-- Mini-map for navigation -->
+    <div class="mini-map">
+        <canvas id="mini-map-canvas"></canvas>
+        <div class="mini-map-label">Network Overview</div>
+    </div>
+
+    <!-- Panel toggle buttons -->
+    <div class="panel-toggle left" id="left-toggle" onclick="toggleLeftPanel()" title="Toggle Info Panel">
+        ‹
+    </div>
+    
+    <div class="panel-toggle right" id="right-toggle" onclick="toggleRightPanel()" title="Toggle Controls Panel">
+        ›
+    </div>
+
+    <!-- Fullscreen view toggle -->
+    <div class="fullscreen-toggle" id="fullscreen-toggle" onclick="toggleFullscreen()" title="Toggle Fullscreen View">
+        <span>🖥️</span>
+        <span id="fullscreen-text">Fullscreen View</span>
+    </div>
+
+    <!-- Scroll and zoom controls -->
+    <div class="scroll-controls">
+        <div class="zoom-controls">
+            <button class="zoom-btn" onclick="zoomIn()" title="Zoom In">+</button>
+            <button class="zoom-btn" onclick="zoomOut()" title="Zoom Out">−</button>
+        </div>
+        
+        <div class="view-indicator" id="view-indicator">
+            Tamil Nadu Overview
+        </div>
+        
+        <div class="scroll-bar" id="scroll-bar">
+            <div class="scroll-thumb" id="scroll-thumb"></div>
+        </div>
+        
+        <button class="zoom-btn" onclick="resetView()" title="Reset View">🏠</button>
+    </div>
+
+    <div id="container">
+        <div id="info-panel">
+            <h3>📊 Tamil Nadu Smart Grid Overview</h3>
+            
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number" id="total-substations">12</div>
+                    <div>Substations</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="total-gateways">45</div>
+                    <div>LoRaWAN Gateways</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="total-meters">1000</div>
+                    <div>Smart Meters</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="network-efficiency">94%</div>
+                    <div>Network Health</div>
+                </div>
+            </div>
+
+            <div class="zone-info zone-urban">
+                <h4>🏙️ Urban Zones (Chennai, Coimbatore, Madurai)</h4>
+                <div><span class="status-indicator status-normal"></span>687 meters online</div>
+                <div><span class="status-indicator status-warning"></span>8 meters with warnings</div>
+                <div><span class="status-indicator status-tampered"></span>2 tampered devices</div>
+            </div>
+
+            <div class="zone-info zone-rural">
+                <h4>🌾 Rural Zones (Districts)</h4>
+                <div><span class="status-indicator status-normal"></span>298 meters online</div>
+                <div><span class="status-indicator status-warning"></span>5 meters with warnings</div>
+                <div><span class="status-indicator status-critical"></span>0 critical issues</div>
+            </div>
+
+            <div class="zone-info zone-industrial">
+                <h4>🏭 Industrial Zones</h4>
+                <div><span class="status-indicator status-normal"></span>15 high-capacity meters</div>
+                <div><span class="status-indicator status-warning"></span>0 issues detected</div>
+            </div>
+
+            <div class="alert-section">
+                <h4>🚨 Active Alerts</h4>
+                <div class="alert-item">
+                    <span class="status-indicator status-tampered"></span>
+                    <div>
+                        <strong>Tamper Alert - TN_SM_0156</strong><br>
+                        <small>Chennai Zone - Unauthorized access detected</small>
+                    </div>
+                </div>
+                <div class="alert-item">
+                    <span class="status-indicator status-tampered"></span>
+                    <div>
+                        <strong>Tamper Alert - TN_SM_0892</strong><br>
+                        <small>Madurai Zone - Physical interference detected</small>
+                    </div>
+                </div>
+            </div>
+
+            <div id="selected-info">
+                <h4>🎯 Selected Node Info</h4>
+                <p>Click on any substation, gateway, or smart meter to view detailed information</p>
+            </div>
+        </div>
+        
+        <div id="controls">
+            <div class="control-group">
+                <h3>🎮 View Controls</h3>
+                <button class="control-btn" onclick="focusOnChennai()">📍 Chennai Metro</button>
+                <button class="control-btn" onclick="focusOnCoimbatore()">📍 Coimbatore</button>
+                <button class="control-btn" onclick="focusOnMadurai()">📍 Madurai</button>
+                <button class="control-btn" onclick="showFullState()">📍 Full State View</button>
+            </div>
+
+            <div class="control-group">
+                <h3>🔍 Filter Options</h3>
+                <button class="control-btn" id="show-substations" onclick="toggleSubstations()">⚡ Substations</button>
+                <button class="control-btn" id="show-gateways" onclick="toggleGateways()">📡 Gateways</button>
+                <button class="control-btn" id="show-meters" onclick="toggleMeters()">🔌 Smart Meters</button>
+                <button class="control-btn" id="show-flow" onclick="toggleEnergyFlow()">⚡ Energy Flow</button>
+            </div>
+
+            <div class="control-group">
+                <h3>🚨 Alert Filters</h3>
+                <button class="control-btn" onclick="highlightTampered()">🔴 Tampered Devices</button>
+                <button class="control-btn" onclick="highlightWarnings()">🟡 Warnings</button>
+                <button class="control-btn" onclick="highlightCongestion()">🟠 Gateway Congestion</button>
+                <button class="control-btn" onclick="clearHighlights()">✨ Clear Highlights</button>
+            </div>
+
+            <div class="control-group">
+                <h3>📊 Load Analysis</h3>
+                <button class="control-btn" onclick="showLoadDistribution()">📈 Load Distribution</button>
+                <button class="control-btn" onclick="showPeakHours()">⏰ Peak Hours</button>
+                <button class="control-btn" onclick="showEfficiency()">💡 Efficiency Map</button>
+            </div>
+
+            <div class="legend">
+                <h3>🗺️ Map Legend</h3>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #dc2626;"></div>
+                    <span>Substations (400kV/230kV)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2563eb;"></div>
+                    <span>LoRaWAN Gateways</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #10b981;"></div>
+                    <span>Smart Meters (Normal)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f59e0b;"></div>
+                    <span>Smart Meters (Warning)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ef4444; animation: flash 1s infinite;"></div>
+                    <span>Tampered Devices</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(90deg, #60a5fa, #3b82f6);"></div>
+                    <span>Energy Flow Lines</span>
+                </div>
+            </div>
+        </div>
+    </div>
+                <option value="Coimbatore">Coimbatore</option>
+                <option value="Salem">Salem</option>
+                <option value="Trichy">Trichy</option>
+                <option value="Erode">Erode</option>
+                <option value="Madurai">Madurai</option>
+            </select>
+        </div>
+    </div>
+
+    <script>
+        // Tamil Nadu geographical coordinates (scaled for 3D visualization)
+        const tamilNaduRegions = {
+            'Chennai': { x: 60, y: 0, z: 30, type: 'urban' },
+            'Coimbatore': { x: -40, y: 0, z: 20, type: 'urban' },
+            'Madurai': { x: 0, y: 0, z: -50, type: 'urban' },
+            'Salem': { x: -10, y: 0, z: 30, type: 'rural' },
+            'Trichy': { x: 10, y: 0, z: -10, type: 'rural' },
+            'Erode': { x: -25, y: 0, z: 15, type: 'rural' },
+            'Tirunelveli': { x: -20, y: 0, z: -70, type: 'rural' },
+            'Vellore': { x: 40, y: 0, z: 60, type: 'rural' },
+            'Thanjavur': { x: 30, y: 0, z: -20, type: 'rural' },
+            'Cuddalore': { x: 70, y: 0, z: 10, type: 'rural' },
+            'Hosur': { x: -5, y: 0, z: 45, type: 'industrial' },
+            'Kanchipuram': { x: 50, y: 0, z: 20, type: 'industrial' }
+        };
+
+        // Substations (major power substations in Tamil Nadu)
+        const substations = [
+            { id: 'SUB_CHENNAI_MAIN', name: 'Chennai Main 400kV', region: 'Chennai', capacity: '400kV', x: 65, y: 15, z: 35 },
+            { id: 'SUB_COIMBATORE', name: 'Coimbatore 230kV', region: 'Coimbatore', capacity: '230kV', x: -35, y: 12, z: 25 },
+            { id: 'SUB_MADURAI', name: 'Madurai 230kV', region: 'Madurai', capacity: '230kV', x: 5, y: 10, z: -45 },
+            { id: 'SUB_SALEM', name: 'Salem 230kV', region: 'Salem', capacity: '230kV', x: -5, y: 8, z: 35 },
+            { id: 'SUB_TRICHY', name: 'Trichy 230kV', region: 'Trichy', capacity: '230kV', x: 15, y: 8, z: -5 },
+            { id: 'SUB_ERODE', name: 'Erode 110kV', region: 'Erode', capacity: '110kV', x: -20, y: 6, z: 20 },
+            { id: 'SUB_TIRUNELVELI', name: 'Tirunelveli 110kV', region: 'Tirunelveli', capacity: '110kV', x: -15, y: 6, z: -65 },
+            { id: 'SUB_VELLORE', name: 'Vellore 110kV', region: 'Vellore', capacity: '110kV', x: 45, y: 6, z: 65 },
+            { id: 'SUB_THANJAVUR', name: 'Thanjavur 110kV', region: 'Thanjavur', capacity: '110kV', x: 35, y: 6, z: -15 },
+            { id: 'SUB_CUDDALORE', name: 'Cuddalore 110kV', region: 'Cuddalore', capacity: '110kV', x: 75, y: 6, z: 15 },
+            { id: 'SUB_HOSUR', name: 'Hosur Industrial 110kV', region: 'Hosur', capacity: '110kV', x: 0, y: 8, z: 50 },
+            { id: 'SUB_KANCHIPURAM', name: 'Kanchipuram 110kV', region: 'Kanchipuram', capacity: '110kV', x: 55, y: 6, z: 25 }
+        ];
+
+        // LoRaWAN Gateways distributed across Tamil Nadu
+        const gateways = [
+            // Chennai Metro - High density
+            { id: 'GW_CHN_001', region: 'Chennai', x: 55, y: 5, z: 30, load: 95, status: 'congested' },
+            { id: 'GW_CHN_002', region: 'Chennai', x: 65, y: 5, z: 35, load: 78, status: 'normal' },
+            { id: 'GW_CHN_003', region: 'Chennai', x: 60, y: 5, z: 25, load: 88, status: 'high' },
+            { id: 'GW_CHN_004', region: 'Chennai', x: 70, y: 5, z: 40, load: 65, status: 'normal' },
+            
+            // Coimbatore
+            { id: 'GW_CBE_001', region: 'Coimbatore', x: -40, y: 5, z: 20, load: 72, status: 'normal' },
+            { id: 'GW_CBE_002', region: 'Coimbatore', x: -45, y: 5, z: 25, load: 83, status: 'high' },
+            { id: 'GW_CBE_003', region: 'Coimbatore', x: -35, y: 5, z: 15, load: 56, status: 'normal' },
+            
+            // Madurai
+            { id: 'GW_MDU_001', region: 'Madurai', x: 0, y: 5, z: -50, load: 67, status: 'normal' },
+            { id: 'GW_MDU_002', region: 'Madurai', x: 5, y: 5, z: -55, load: 45, status: 'normal' },
+            { id: 'GW_MDU_003', region: 'Madurai', x: -5, y: 5, z: -45, load: 78, status: 'normal' },
+            
+            // Rural districts
+            { id: 'GW_SLM_001', region: 'Salem', x: -10, y: 5, z: 30, load: 54, status: 'normal' },
+            { id: 'GW_SLM_002', region: 'Salem', x: -15, y: 5, z: 35, load: 43, status: 'normal' },
+            { id: 'GW_TRC_001', region: 'Trichy', x: 10, y: 5, z: -10, load: 61, status: 'normal' },
+            { id: 'GW_TRC_002', region: 'Trichy', x: 15, y: 5, z: -5, load: 58, status: 'normal' },
+            { id: 'GW_ERD_001', region: 'Erode', x: -25, y: 5, z: 15, load: 49, status: 'normal' },
+            { id: 'GW_TNV_001', region: 'Tirunelveli', x: -20, y: 5, z: -70, load: 38, status: 'normal' },
+            { id: 'GW_VLR_001', region: 'Vellore', x: 40, y: 5, z: 60, load: 52, status: 'normal' },
+            { id: 'GW_TNJ_001', region: 'Thanjavur', x: 30, y: 5, z: -20, load: 46, status: 'normal' },
+            { id: 'GW_CUD_001', region: 'Cuddalore', x: 70, y: 5, z: 10, load: 41, status: 'normal' },
+            { id: 'GW_HSR_001', region: 'Hosur', x: -5, y: 5, z: 45, load: 89, status: 'high' },
+            { id: 'GW_KAN_001', region: 'Kanchipuram', x: 50, y: 5, z: 20, load: 63, status: 'normal' }
+        ];
+
+        // Smart meters with tamper detection
+        const smartMeters = [];
+        const tamperedMeters = ['TN_SM_0156', 'TN_SM_0892']; // Tampered devices
+
+        let scene, camera, renderer, controls;
+        let substationObjects = [];
+        let gatewayObjects = [];
+        let meterObjects = [];
+        let energyFlowLines = [];
+        let cityBuildings = [];
+        let selectedObject = null;
+        let animationsEnabled = true;
+
+        // Scroll and zoom variables
+        let currentZoom = 1;
+        let minZoom = 0.3;
+        let maxZoom = 3;
+        let scrollPosition = 0;
+        let isDragging = false;
+
+        // Mini-map
+        let miniMapCamera, miniMapRenderer, miniMapScene;
+
+        // Visibility toggles
+        let showSubstations = true;
+        let showGateways = true;
+        let showMeters = true;
+        let showEnergyFlow = true;
+
+        // Panel visibility
+        let leftPanelVisible = true;
+        let rightPanelVisible = true;
+        let isFullscreen = false;
+
+        function init() {
+            // Hide loading screen after a delay
+            setTimeout(() => {
+                document.getElementById('loading').style.display = 'none';
+            }, 2000);
+
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0e27);
+
+            // Add fog for depth perception
+            scene.fog = new THREE.Fog(0x0a0e27, 100, 500);
+
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 120, 150);
+
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('container').appendChild(renderer.domElement);
+
+            // Add OrbitControls for DISCOM operators to rotate and zoom
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.enableZoom = true;
+            controls.autoRotate = false;
+            controls.minDistance = 50;
+            controls.maxDistance = 300;
+
+            // Setup mini-map
+            setupMiniMap();
+
+            // Add lights
+            addLighting();
+
+            // Create smart city base with buildings
+            createSmartCityBase();
+
+            // Generate smart meters
+            generateSmartMeters();
+
+            // Create 3D objects
+            createSubstations();
+            createGateways();
+            createSmartMeterVisualizations();
+            createEnergyFlowLines();
+            createCityBuildings();
+
+            // Add event listeners
+            addEventListeners();
+
+            // Initialize scroll controls
+            initializeScrollControls();
+
+            // Start animation
+            animate();
+        }
+
+        function addLighting() {
+            // Ambient light
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+            scene.add(ambientLight);
+
+            // Directional light (sun)
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(100, 100, 50);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+
+            // Point lights for urban areas
+            const chennaiLight = new THREE.PointLight(0x60a5fa, 1, 100);
+            chennaiLight.position.set(60, 20, 30);
+            scene.add(chennaiLight);
+
+            const coimbatoreLight = new THREE.PointLight(0x60a5fa, 0.8, 80);
+            coimbatoreLight.position.set(-40, 15, 20);
+            scene.add(coimbatoreLight);
+
+            const maduraiLight = new THREE.PointLight(0x60a5fa, 0.8, 80);
+            maduraiLight.position.set(0, 15, -50);
+            scene.add(maduraiLight);
+        }
+
+        function createTamilNaduBase() {
+            // Create a stylized Tamil Nadu map base
+            const baseGeometry = new THREE.BoxGeometry(200, 2, 160);
+            const baseMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x1a2b4c,
+                transparent: true,
+                opacity: 0.8
+            });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.position.y = -1;
+            base.receiveShadow = true;
+            scene.add(base);
+
+            // Add grid lines for reference
+            const gridHelper = new THREE.GridHelper(200, 20, 0x2563eb, 0x1e40af);
+            gridHelper.position.y = 0;
+            gridHelper.material.opacity = 0.3;
+            gridHelper.material.transparent = true;
+            scene.add(gridHelper);
+        }
+
+        function createSmartCityBase() {
+            // Create a more detailed smart city base
+            const baseGeometry = new THREE.BoxGeometry(200, 3, 160);
+            const baseMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x1a2b4c,
+                transparent: true,
+                opacity: 0.9
+            });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.position.y = -1.5;
+            base.receiveShadow = true;
+            scene.add(base);
+
+            // Add road network
+            createRoadNetwork();
+
+            // Add grid lines for reference
+            const gridHelper = new THREE.GridHelper(200, 40, 0x2563eb, 0x1e40af);
+            gridHelper.position.y = 0;
+            gridHelper.material.opacity = 0.2;
+            gridHelper.material.transparent = true;
+            scene.add(gridHelper);
+        }
+
+        function createRoadNetwork() {
+            // Create main highways connecting regions
+            const roadMaterial = new THREE.MeshLambertMaterial({ color: 0x333333 });
+
+            // Chennai to Coimbatore highway
+            const highway1 = new THREE.BoxGeometry(120, 0.2, 3);
+            const road1 = new THREE.Mesh(highway1, roadMaterial);
+            road1.position.set(10, 0.1, 25);
+            scene.add(road1);
+
+            // Chennai to Madurai highway
+            const highway2 = new THREE.BoxGeometry(3, 0.2, 100);
+            const road2 = new THREE.Mesh(highway2, roadMaterial);
+            road2.position.set(30, 0.1, -10);
+            scene.add(road2);
+
+            // Cross-state connector
+            const highway3 = new THREE.BoxGeometry(100, 0.2, 3);
+            const road3 = new THREE.Mesh(highway3, roadMaterial);
+            road3.position.set(-10, 0.1, 0);
+            scene.add(road3);
+        }
+
+        function createCityBuildings() {
+            // Create city buildings for major urban centers
+            const cities = [
+                { name: 'Chennai', x: 60, z: 30, buildings: 25, height: [8, 20] },
+                { name: 'Coimbatore', x: -40, z: 20, buildings: 15, height: [5, 15] },
+                { name: 'Madurai', x: 0, z: -50, buildings: 12, height: [4, 12] },
+                { name: 'Salem', x: -10, z: 30, buildings: 8, height: [3, 10] },
+                { name: 'Trichy', x: 10, z: -10, buildings: 10, height: [4, 11] }
+            ];
+
+            cities.forEach(city => {
+                for (let i = 0; i < city.buildings; i++) {
+                    const buildingHeight = THREE.MathUtils.randFloat(city.height[0], city.height[1]);
+                    const buildingWidth = THREE.MathUtils.randFloat(2, 4);
+                    const buildingDepth = THREE.MathUtils.randFloat(2, 4);
+
+                    const buildingGeometry = new THREE.BoxGeometry(buildingWidth, buildingHeight, buildingDepth);
+                    
+                    // Different building materials for variety
+                    const buildingMaterials = [
+                        new THREE.MeshLambertMaterial({ color: 0x4a5568 }), // Gray
+                        new THREE.MeshLambertMaterial({ color: 0x2d3748 }), // Dark gray
+                        new THREE.MeshLambertMaterial({ color: 0x1a202c }), // Darker
+                        new THREE.MeshLambertMaterial({ color: 0x2563eb, transparent: true, opacity: 0.8 }) // Glass building
+                    ];
+
+                    const buildingMaterial = buildingMaterials[Math.floor(Math.random() * buildingMaterials.length)];
+                    const building = new THREE.Mesh(buildingGeometry, buildingMaterial);
+
+                    // Position buildings around city center
+                    const angle = (i / city.buildings) * Math.PI * 2;
+                    const radius = THREE.MathUtils.randFloat(3, 12);
+                    
+                    building.position.set(
+                        city.x + Math.cos(angle) * radius,
+                        buildingHeight / 2,
+                        city.z + Math.sin(angle) * radius
+                    );
+
+                    building.castShadow = true;
+                    building.receiveShadow = true;
+
+                    // Add glowing windows for some buildings
+                    if (Math.random() > 0.6) {
+                        const windowGeometry = new THREE.PlaneGeometry(buildingWidth * 0.8, buildingHeight * 0.8);
+                        const windowMaterial = new THREE.MeshBasicMaterial({ 
+                            color: 0xffeb3b,
+                            transparent: true,
+                            opacity: 0.6
+                        });
+                        const windows = new THREE.Mesh(windowGeometry, windowMaterial);
+                        windows.position.set(0, 0, buildingDepth / 2 + 0.01);
+                        building.add(windows);
+                    }
+
+                    scene.add(building);
+                    cityBuildings.push(building);
+                }
+            });
+        }
+
+        function setupMiniMap() {
+            // Create mini-map scene and camera
+            miniMapScene = new THREE.Scene();
+            miniMapScene.background = new THREE.Color(0x0a0e27);
+
+            miniMapCamera = new THREE.OrthographicCamera(-100, 100, 80, -80, 1, 1000);
+            miniMapCamera.position.set(0, 200, 0);
+            miniMapCamera.lookAt(0, 0, 0);
+
+            // Create mini-map renderer
+            const miniMapCanvas = document.getElementById('mini-map-canvas');
+            miniMapRenderer = new THREE.WebGLRenderer({ canvas: miniMapCanvas, antialias: true });
+            miniMapRenderer.setSize(200, 150);
+
+            // Add simplified objects to mini-map
+            createMiniMapObjects();
+        }
+
+        function createMiniMapObjects() {
+            // Add simplified base
+            const baseGeometry = new THREE.PlaneGeometry(200, 160);
+            const baseMaterial = new THREE.MeshBasicMaterial({ color: 0x1a2b4c, opacity: 0.5, transparent: true });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.rotation.x = -Math.PI / 2;
+            miniMapScene.add(base);
+
+            // Add region markers
+            Object.entries(tamilNaduRegions).forEach(([name, pos]) => {
+                const markerGeometry = new THREE.CircleGeometry(3, 8);
+                const markerMaterial = new THREE.MeshBasicMaterial({ 
+                    color: pos.type === 'urban' ? 0x60a5fa : pos.type === 'industrial' ? 0xf59e0b : 0x10b981 
+                });
+                const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+                marker.position.set(pos.x, 0.1, pos.z);
+                marker.rotation.x = -Math.PI / 2;
+                miniMapScene.add(marker);
+            });
+        }
+
+        function initializeScrollControls() {
+            const scrollBar = document.getElementById('scroll-bar');
+            const scrollThumb = document.getElementById('scroll-thumb');
+
+            // Mouse events for scroll bar
+            scrollThumb.addEventListener('mousedown', startDragging);
+            document.addEventListener('mousemove', handleDragging);
+            document.addEventListener('mouseup', stopDragging);
+
+            // Click on scroll bar to jump
+            scrollBar.addEventListener('click', (e) => {
+                if (e.target === scrollBar) {
+                    const rect = scrollBar.getBoundingClientRect();
+                    const clickX = e.clientX - rect.left;
+                    const percentage = clickX / rect.width;
+                    scrollPosition = Math.max(0, Math.min(1, percentage));
+                    updateScrollPosition();
+                    applyScrollTransform();
+                }
+            });
+
+            // Wheel scroll support
+            renderer.domElement.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? 0.1 : -0.1;
+                scrollPosition = Math.max(0, Math.min(1, scrollPosition + delta));
+                updateScrollPosition();
+                applyScrollTransform();
+            });
+        }
+
+        function startDragging(e) {
+            isDragging = true;
+            e.preventDefault();
+        }
+
+        function handleDragging(e) {
+            if (!isDragging) return;
+
+            const scrollBar = document.getElementById('scroll-bar');
+            const rect = scrollBar.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const percentage = Math.max(0, Math.min(1, mouseX / rect.width));
+            
+            scrollPosition = percentage;
+            updateScrollPosition();
+            applyScrollTransform();
+        }
+
+        function stopDragging() {
+            isDragging = false;
+        }
+
+        function updateScrollPosition() {
+            const scrollThumb = document.getElementById('scroll-thumb');
+            const scrollBar = document.getElementById('scroll-bar');
+            const maxPosition = scrollBar.offsetWidth - scrollThumb.offsetWidth;
+            scrollThumb.style.left = (scrollPosition * maxPosition) + 'px';
+        }
+
+        function applyScrollTransform() {
+            // Calculate camera position based on scroll
+            const angle = scrollPosition * Math.PI * 2;
+            const radius = 150 + (scrollPosition * 100);
+            const height = 80 + (scrollPosition * 80);
+
+            camera.position.x = Math.cos(angle) * radius;
+            camera.position.y = height;
+            camera.position.z = Math.sin(angle) * radius;
+            camera.lookAt(0, 0, 0);
+
+            // Update view indicator
+            const regions = ['Tamil Nadu Overview', 'Chennai Zone', 'Western Regions', 'Southern Districts', 'Eastern Coast'];
+            const regionIndex = Math.floor(scrollPosition * (regions.length - 1));
+            document.getElementById('view-indicator').textContent = regions[regionIndex];
+        }
+
+        function zoomIn() {
+            currentZoom = Math.min(maxZoom, currentZoom * 1.2);
+            applyZoom();
+        }
+
+        function zoomOut() {
+            currentZoom = Math.max(minZoom, currentZoom * 0.8);
+            applyZoom();
+        }
+
+        function applyZoom() {
+            const currentDistance = camera.position.distanceTo(new THREE.Vector3(0, 0, 0));
+            const targetDistance = 150 / currentZoom;
+            
+            const direction = camera.position.clone().normalize();
+            camera.position.copy(direction.multiplyScalar(targetDistance));
+            
+            controls.minDistance = targetDistance * 0.5;
+            controls.maxDistance = targetDistance * 2;
+        }
+
+        function generateSmartMeters() {
+            // Generate 1000 smart meters distributed across regions
+            for (let i = 1; i <= 1000; i++) {
+                const meterID = `TN_SM_${i.toString().padStart(4, '0')}`;
+                const regions = Object.keys(tamilNaduRegions);
+                const region = regions[Math.floor(Math.random() * regions.length)];
+                const basePos = tamilNaduRegions[region];
+                
+                // Add some randomness around region centers
+                const meter = {
+                    id: meterID,
+                    region: region,
+                    x: basePos.x + (Math.random() - 0.5) * 20,
+                    y: 0,
+                    z: basePos.z + (Math.random() - 0.5) * 20,
+                    status: tamperedMeters.includes(meterID) ? 'tampered' : 'normal',
+                    consumption: Math.random() * 50 + 10, // 10-60 kWh
+                    lastSeen: new Date(Date.now() - Math.random() * 86400000) // Within last 24 hours
+                };
+                
+                smartMeters.push(meter);
+            }
+        }
+
+        function createSubstations() {
+            substations.forEach(substation => {
+                // Create substation tower
+                const towerGeometry = new THREE.CylinderGeometry(1, 2, 15, 8);
+                const towerMaterial = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+                const tower = new THREE.Mesh(towerGeometry, towerMaterial);
+                tower.position.set(substation.x, substation.y + 7.5, substation.z);
+                tower.castShadow = true;
+
+                // Add electrical equipment
+                const equipmentGeometry = new THREE.BoxGeometry(4, 2, 4);
+                const equipmentMaterial = new THREE.MeshLambertMaterial({ color: 0x666666 });
+                const equipment = new THREE.Mesh(equipmentGeometry, equipmentMaterial);
+                equipment.position.set(substation.x, 1, substation.z);
+                equipment.castShadow = true;
+
+                // Add power lines visual
+                const lineGeometry = new THREE.CylinderGeometry(0.1, 0.1, 20, 8);
+                const lineMaterial = new THREE.MeshLambertMaterial({ color: 0x444444 });
+                const powerLine = new THREE.Mesh(lineGeometry, lineMaterial);
+                powerLine.position.set(substation.x, 20, substation.z);
+                powerLine.rotation.z = Math.PI / 2;
+
+                // Group objects
+                const substationGroup = new THREE.Group();
+                substationGroup.add(tower);
+                substationGroup.add(equipment);
+                substationGroup.add(powerLine);
+                substationGroup.userData = { type: 'substation', data: substation };
+
+                scene.add(substationGroup);
+                substationObjects.push(substationGroup);
+            });
+        }
+
+        function createGateways() {
+            gateways.forEach(gateway => {
+                // Create gateway antenna
+                const antennaGeometry = new THREE.CylinderGeometry(0.3, 0.5, 8, 8);
+                const antennaMaterial = new THREE.MeshLambertMaterial({ 
+                    color: gateway.status === 'congested' ? 0xef4444 : 
+                           gateway.status === 'high' ? 0xf59e0b : 0x2563eb 
+                });
+                const antenna = new THREE.Mesh(antennaGeometry, antennaMaterial);
+                antenna.position.set(gateway.x, gateway.y + 4, gateway.z);
+                antenna.castShadow = true;
+
+                // Add base station
+                const baseGeometry = new THREE.BoxGeometry(2, 1, 2);
+                const baseMaterial = new THREE.MeshLambertMaterial({ color: 0x374151 });
+                const base = new THREE.Mesh(baseGeometry, baseMaterial);
+                base.position.set(gateway.x, 0.5, gateway.z);
+                base.castShadow = true;
+
+                // Add signal visualization based on load
+                const signalGeometry = new THREE.SphereGeometry(
+                    gateway.load / 20, // Radius based on load
+                    16, 16
+                );
+                const signalMaterial = new THREE.MeshBasicMaterial({ 
+                    color: gateway.status === 'congested' ? 0xff4444 : 
+                           gateway.status === 'high' ? 0xffaa00 : 0x44aaff,
+                    transparent: true,
+                    opacity: 0.3
+                });
+                const signal = new THREE.Mesh(signalGeometry, signalMaterial);
+                signal.position.set(gateway.x, gateway.y + 4, gateway.z);
+
+                // Group objects
+                const gatewayGroup = new THREE.Group();
+                gatewayGroup.add(antenna);
+                gatewayGroup.add(base);
+                gatewayGroup.add(signal);
+                gatewayGroup.userData = { type: 'gateway', data: gateway };
+
+                scene.add(gatewayGroup);
+                gatewayObjects.push(gatewayGroup);
+            });
+        }
+
+        function createSmartMeterVisualizations() {
+            smartMeters.forEach(meter => {
+                // Create meter representation
+                const meterGeometry = new THREE.BoxGeometry(0.5, 0.8, 0.3);
+                const meterMaterial = new THREE.MeshLambertMaterial({ 
+                    color: meter.status === 'tampered' ? 0xdc2626 : 0x10b981 
+                });
+                const meterBox = new THREE.Mesh(meterGeometry, meterMaterial);
+                meterBox.position.set(meter.x, 0.4, meter.z);
+                meterBox.castShadow = true;
+
+                // Add tamper alert visualization
+                if (meter.status === 'tampered') {
+                    const alertGeometry = new THREE.SphereGeometry(1, 8, 8);
+                    const alertMaterial = new THREE.MeshBasicMaterial({ 
+                        color: 0xff0000,
+                        transparent: true,
+                        opacity: 0.6
+                    });
+                    const alertSphere = new THREE.Mesh(alertGeometry, alertMaterial);
+                    alertSphere.position.set(meter.x, 2, meter.z);
+                    
+                    const alertGroup = new THREE.Group();
+                    alertGroup.add(meterBox);
+                    alertGroup.add(alertSphere);
+                    alertGroup.userData = { type: 'meter', data: meter, tampered: true };
+                    
+                    scene.add(alertGroup);
+                    meterObjects.push(alertGroup);
+                } else {
+                    meterBox.userData = { type: 'meter', data: meter };
+                    scene.add(meterBox);
+                    meterObjects.push(meterBox);
+                }
+            });
+        }
+
+        function createEnergyFlowLines() {
+            // Create energy flow lines from substations to gateways to meters
+            substations.forEach(substation => {
+                // Find nearby gateways
+                gateways.forEach(gateway => {
+                    if (gateway.region === substation.region || 
+                        Math.random() > 0.7) { // Some cross-region connections
+                        
+                        const points = [
+                            new THREE.Vector3(substation.x, substation.y + 10, substation.z),
+                            new THREE.Vector3(gateway.x, gateway.y + 5, gateway.z)
+                        ];
+                        
+                        const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
+                        const lineMaterial = new THREE.LineBasicMaterial({ 
+                            color: 0x60a5fa,
+                            transparent: true,
+                            opacity: 0.6
+                        });
+                        const line = new THREE.Line(lineGeometry, lineMaterial);
+                        
+                        scene.add(line);
+                        energyFlowLines.push(line);
+                    }
+                });
+            });
+        }
+
+        function addEventListeners() {
+            // Mouse click for node selection
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+
+            renderer.domElement.addEventListener('click', (event) => {
+                mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+                raycaster.setFromCamera(mouse, camera);
+                
+                const allObjects = [...substationObjects, ...gatewayObjects, ...meterObjects];
+                const intersects = raycaster.intersectObjects(allObjects, true);
+
+                if (intersects.length > 0) {
+                    const clickedObject = intersects[0].object;
+                    let nodeData = clickedObject.userData;
+                    
+                    // If clicked on a child object, get parent's userData
+                    if (!nodeData.type && clickedObject.parent.userData.type) {
+                        nodeData = clickedObject.parent.userData;
+                    }
+
+                    selectNode(nodeData);
+                }
+            });
+
+            // Window resize
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function selectNode(nodeData) {
+            selectedObject = nodeData;
+            updateSelectedInfo(nodeData);
+        }
+
+        function updateSelectedInfo(nodeData) {
+            const infoPanel = document.getElementById('selected-info');
+            
+            if (nodeData.type === 'substation') {
+                infoPanel.innerHTML = `
+                    <h4>⚡ ${nodeData.data.name}</h4>
+                    <p><strong>Capacity:</strong> ${nodeData.data.capacity}</p>
+                    <p><strong>Region:</strong> ${nodeData.data.region}</p>
+                    <p><strong>Load:</strong> 85% (Normal)</p>
+                    <p><strong>Status:</strong> <span style="color: #10b981;">Operational</span></p>
+                    <p><strong>Voltage:</strong> ${nodeData.data.capacity === '400kV' ? '400kV' : nodeData.data.capacity}</p>
+                `;
+            } else if (nodeData.type === 'gateway') {
+                infoPanel.innerHTML = `
+                    <h4>📡 ${nodeData.data.id}</h4>
+                    <p><strong>Region:</strong> ${nodeData.data.region}</p>
+                    <p><strong>Load:</strong> ${nodeData.data.load}%</p>
+                    <p><strong>Status:</strong> <span style="color: ${
+                        nodeData.data.status === 'congested' ? '#ef4444' :
+                        nodeData.data.status === 'high' ? '#f59e0b' : '#10b981'
+                    };">${nodeData.data.status.toUpperCase()}</span></p>
+                    <p><strong>Connected Meters:</strong> ${Math.floor(nodeData.data.load / 2)}</p>
+                    <p><strong>Signal Strength:</strong> -${Math.floor(Math.random() * 30 + 50)} dBm</p>
+                `;
+            } else if (nodeData.type === 'meter') {
+                infoPanel.innerHTML = `
+                    <h4>🔌 ${nodeData.data.id}</h4>
+                    <p><strong>Region:</strong> ${nodeData.data.region}</p>
+                    <p><strong>Status:</strong> <span style="color: ${
+                        nodeData.data.status === 'tampered' ? '#dc2626' : '#10b981'
+                    };">${nodeData.data.status.toUpperCase()}</span></p>
+                    <p><strong>Consumption:</strong> ${nodeData.data.consumption.toFixed(1)} kWh</p>
+                    <p><strong>Last Reading:</strong> ${nodeData.data.lastSeen.toLocaleString()}</p>
+                    ${nodeData.data.status === 'tampered' ? 
+                        '<p style="color: #dc2626;"><strong>⚠️ TAMPER ALERT: Unauthorized access detected!</strong></p>' : ''
+                    }
+                `;
+            }
+        }
+
+        // Control functions
+        function focusOnChennai() {
+            camera.position.set(60, 80, 80);
+            camera.lookAt(60, 0, 30);
+        }
+
+        function focusOnCoimbatore() {
+            camera.position.set(-40, 60, 60);
+            camera.lookAt(-40, 0, 20);
+        }
+
+        function focusOnMadurai() {
+            camera.position.set(0, 60, 0);
+            camera.lookAt(0, 0, -50);
+        }
+
+        function showFullState() {
+            camera.position.set(0, 120, 150);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function toggleSubstations() {
+            showSubstations = !showSubstations;
+            substationObjects.forEach(obj => obj.visible = showSubstations);
+            document.getElementById('show-substations').classList.toggle('active');
+        }
+
+        function toggleGateways() {
+            showGateways = !showGateways;
+            gatewayObjects.forEach(obj => obj.visible = showGateways);
+            document.getElementById('show-gateways').classList.toggle('active');
+        }
+
+        function toggleMeters() {
+            showMeters = !showMeters;
+            meterObjects.forEach(obj => obj.visible = showMeters);
+            document.getElementById('show-meters').classList.toggle('active');
+        }
+
+        function toggleEnergyFlow() {
+            showEnergyFlow = !showEnergyFlow;
+            energyFlowLines.forEach(line => line.visible = showEnergyFlow);
+            document.getElementById('show-flow').classList.toggle('active');
+        }
+
+        function highlightTampered() {
+            clearHighlights();
+            smartMeters.forEach((meter, index) => {
+                if (meter.status === 'tampered') {
+                    const meterObj = meterObjects[index];
+                    if (meterObj && meterObj.visible) {
+                        // Add pulsing red highlight
+                        const highlightGeometry = new THREE.SphereGeometry(2, 16, 16);
+                        const highlightMaterial = new THREE.MeshBasicMaterial({ 
+                            color: 0xff0000,
+                            transparent: true,
+                            opacity: 0.4
+                        });
+                        const highlight = new THREE.Mesh(highlightGeometry, highlightMaterial);
+                        highlight.position.copy(meterObj.position);
+                        highlight.userData = { isHighlight: true };
+                        scene.add(highlight);
+                    }
+                }
+            });
+        }
+
+        function highlightWarnings() {
+            clearHighlights();
+            gateways.forEach((gateway, index) => {
+                if (gateway.status === 'high' || gateway.status === 'congested') {
+                    const gatewayObj = gatewayObjects[index];
+                    if (gatewayObj && gatewayObj.visible) {
+                        const highlightGeometry = new THREE.SphereGeometry(8, 16, 16);
+                        const highlightMaterial = new THREE.MeshBasicMaterial({ 
+                            color: gateway.status === 'congested' ? 0xff4444 : 0xffaa00,
+                            transparent: true,
+                            opacity: 0.3
+                        });
+                        const highlight = new THREE.Mesh(highlightGeometry, highlightMaterial);
+                        highlight.position.copy(gatewayObj.position);
+                        highlight.userData = { isHighlight: true };
+                        scene.add(highlight);
+                    }
+                }
+            });
+        }
+
+        function highlightCongestion() {
+            highlightWarnings(); // Same as warnings for now
+        }
+
+        function clearHighlights() {
+            const highlightsToRemove = [];
+            scene.traverse((object) => {
+                if (object.userData.isHighlight) {
+                    highlightsToRemove.push(object);
+                }
+            });
+            highlightsToRemove.forEach(highlight => scene.remove(highlight));
+        }
+
+        function showLoadDistribution() {
+            alert('Load Distribution Analysis:\n\n• Chennai Metro: 78% avg load (High density)\n• Coimbatore: 65% avg load (Medium density)\n• Madurai: 58% avg load (Medium density)\n• Rural Districts: 45% avg load (Low density)\n\nPeak hours: 6-10 PM daily');
+        }
+
+        function showPeakHours() {
+            alert('Peak Hours Analysis:\n\n• Morning Peak: 7-9 AM (65% load)\n• Evening Peak: 6-10 PM (85% load)\n• Night Minimum: 11 PM-5 AM (25% load)\n\nRecommendation: Load balancing during evening peak hours');
+        }
+
+        function showEfficiency() {
+            alert('Network Efficiency Report:\n\n• Overall Grid Efficiency: 94.2%\n• Transmission Losses: 5.8%\n• Gateway Uptime: 99.1%\n• Smart Meter Response: 98.7%\n\nTop performing region: Coimbatore (96.5% efficiency)');
+        }
+
+        function resetView() {
+            showFullState();
+            clearHighlights();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (animationsEnabled) {
+                const time = Date.now() * 0.001;
+
+                // Animate tampered meter alerts (flashing)
+                meterObjects.forEach((obj, index) => {
+                    if (obj.userData.tampered) {
+                        obj.children.forEach(child => {
+                            if (child.material && child.material.color) {
+                                child.material.opacity = 0.7 + Math.sin(time * 8) * 0.3;
+                            }
+                        });
+                    }
+                });
+
+                // Animate gateway load indicators
+                gatewayObjects.forEach(obj => {
+                    if (obj.children && obj.children[2]) { // Signal sphere
+                        const signal = obj.children[2];
+                        signal.scale.setScalar(1 + Math.sin(time * 2) * 0.1);
+                    }
+                });
+
+                // Animate energy flow lines
+                energyFlowLines.forEach((line, index) => {
+                    if (line.material) {
+                        line.material.opacity = 0.4 + Math.sin(time * 3 + index) * 0.2;
+                    }
+                });
+
+                // Auto-rotate gateway antennas
+                gatewayObjects.forEach(obj => {
+                    if (obj.children && obj.children[0]) { // Antenna
+                        obj.children[0].rotation.y += 0.01;
+                    }
+                });
+
+                // Animate building windows (twinkling effect)
+                cityBuildings.forEach((building, index) => {
+                    if (building.children.length > 0) {
+                        const windows = building.children[0];
+                        if (windows && windows.material) {
+                            windows.material.opacity = 0.3 + Math.sin(time * 2 + index) * 0.3;
+                        }
+                    }
+                });
+
+                // Animate substation power lines
+                substationObjects.forEach(obj => {
+                    if (obj.children && obj.children[2]) { // Power line
+                        obj.children[2].rotation.y += 0.005;
+                    }
+                });
+
+                // Pulse effect for urban centers
+                const centers = [
+                    { x: 60, z: 30 }, // Chennai
+                    { x: -40, z: 20 }, // Coimbatore
+                    { x: 0, z: -50 }   // Madurai
+                ];
+
+                centers.forEach((center, index) => {
+                    // Find nearby buildings and apply pulse effect
+                    cityBuildings.forEach(building => {
+                        const distance = Math.sqrt(
+                            Math.pow(building.position.x - center.x, 2) + 
+                            Math.pow(building.position.z - center.z, 2)
+                        );
+                        
+                        if (distance < 15) {
+                            const pulseStrength = 1 + Math.sin(time + index) * 0.02;
+                            building.scale.y = pulseStrength;
+                        }
+                    });
+                });
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+
+            // Render mini-map
+            if (miniMapRenderer && miniMapScene && miniMapCamera) {
+                miniMapRenderer.render(miniMapScene, miniMapCamera);
+                
+                // Update mini-map camera indicator based on main camera position
+                updateMiniMapIndicator();
+            }
+        }
+
+        function updateMiniMapIndicator() {
+            // Add a visual indicator on the mini-map showing current view
+            const indicator = miniMapScene.getObjectByName('viewIndicator');
+            if (indicator) {
+                miniMapScene.remove(indicator);
+            }
+
+            const indicatorGeometry = new THREE.RingGeometry(8, 12, 8);
+            const indicatorMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xff0000, 
+                transparent: true, 
+                opacity: 0.8 
+            });
+            const newIndicator = new THREE.Mesh(indicatorGeometry, indicatorMaterial);
+            
+            // Position based on scroll position
+            const angle = scrollPosition * Math.PI * 2;
+            const radius = 50;
+            newIndicator.position.set(
+                Math.cos(angle) * radius,
+                0.2,
+                Math.sin(angle) * radius
+            );
+            newIndicator.rotation.x = -Math.PI / 2;
+            newIndicator.name = 'viewIndicator';
+            
+            miniMapScene.add(newIndicator);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function goBack() {
+            window.location.href = 'discom-dashboard.html';
+        }
+
+        // Panel toggle functions
+        function toggleLeftPanel() {
+            leftPanelVisible = !leftPanelVisible;
+            const panel = document.getElementById('info-panel');
+            const toggle = document.getElementById('left-toggle');
+            
+            if (leftPanelVisible) {
+                panel.classList.remove('hidden');
+                toggle.innerHTML = '‹';
+                toggle.classList.remove('panel-hidden');
+            } else {
+                panel.classList.add('hidden');
+                toggle.innerHTML = '›';
+                toggle.classList.add('panel-hidden');
+            }
+        }
+
+        function toggleRightPanel() {
+            rightPanelVisible = !rightPanelVisible;
+            const panel = document.getElementById('controls');
+            const toggle = document.getElementById('right-toggle');
+            
+            if (rightPanelVisible) {
+                panel.classList.remove('hidden');
+                toggle.innerHTML = '›';
+                toggle.classList.remove('panel-hidden');
+            } else {
+                panel.classList.add('hidden');
+                toggle.innerHTML = '‹';
+                toggle.classList.add('panel-hidden');
+            }
+        }
+
+        function toggleFullscreen() {
+            isFullscreen = !isFullscreen;
+            const leftPanel = document.getElementById('info-panel');
+            const rightPanel = document.getElementById('controls');
+            const leftToggle = document.getElementById('left-toggle');
+            const rightToggle = document.getElementById('right-toggle');
+            const fullscreenToggle = document.getElementById('fullscreen-toggle');
+            const fullscreenText = document.getElementById('fullscreen-text');
+            const miniMap = document.querySelector('.mini-map');
+
+            if (isFullscreen) {
+                // Hide both panels
+                leftPanel.classList.add('hidden');
+                rightPanel.classList.add('hidden');
+                leftToggle.style.display = 'none';
+                rightToggle.style.display = 'none';
+                miniMap.style.display = 'none';
+                
+                // Update fullscreen button
+                fullscreenToggle.innerHTML = '<span>📱</span><span>Show Panels</span>';
+                fullscreenText.textContent = 'Show Panels';
+                
+                // Remember panel states
+                leftPanelVisible = false;
+                rightPanelVisible = false;
+            } else {
+                // Show both panels
+                leftPanel.classList.remove('hidden');
+                rightPanel.classList.remove('hidden');
+                leftToggle.style.display = 'flex';
+                rightToggle.style.display = 'flex';
+                miniMap.style.display = 'block';
+                
+                // Reset toggles
+                leftToggle.innerHTML = '‹';
+                rightToggle.innerHTML = '›';
+                leftToggle.classList.remove('panel-hidden');
+                rightToggle.classList.remove('panel-hidden');
+                
+                // Update fullscreen button
+                fullscreenToggle.innerHTML = '<span>🖥️</span><span>Fullscreen View</span>';
+                fullscreenText.textContent = 'Fullscreen View';
+                
+                // Restore panel states
+                leftPanelVisible = true;
+                rightPanelVisible = true;
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'q':
+                case 'Q':
+                    toggleLeftPanel();
+                    break;
+                case 'e':
+                case 'E':
+                    toggleRightPanel();
+                    break;
+                case 'f':
+                case 'F':
+                    toggleFullscreen();
+                    break;
+                case 'r':
+                case 'R':
+                    resetView();
+                    break;
+                case '+':
+                case '=':
+                    zoomIn();
+                    break;
+                case '-':
+                case '_':
+                    zoomOut();
+                    break;
+            }
+        });
+
+        // Initialize the visualization
+        init();
+    </script>
+</body>
+</html>
+            
+            // Add lights
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(50, 50, 50);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            // Add orbit controls
+            addOrbitControls();
+            
+            // Load and visualize network data
+            loadNetworkData();
+            
+            // Add event listeners
+            window.addEventListener('resize', onWindowResize);
+            renderer.domElement.addEventListener('click', onMouseClick);
+            
+            // Start animation loop
+            animate();
+        }
+        
+        function addOrbitControls() {
+            // Simple orbit controls implementation
+            let isMouseDown = false;
+            let mouseX = 0, mouseY = 0;
+            let targetX = 0, targetY = 0;
+            
+            renderer.domElement.addEventListener('mousedown', (event) => {
+                isMouseDown = true;
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+            });
+            
+            renderer.domElement.addEventListener('mouseup', () => {
+                isMouseDown = false;
+            });
+            
+            renderer.domElement.addEventListener('mousemove', (event) => {
+                if (isMouseDown) {
+                    const deltaX = event.clientX - mouseX;
+                    const deltaY = event.clientY - mouseY;
+                    
+                    targetX += deltaX * 0.01;
+                    targetY += deltaY * 0.01;
+                    
+                    mouseX = event.clientX;
+                    mouseY = event.clientY;
+                }
+            });
+            
+            renderer.domElement.addEventListener('wheel', (event) => {
+                camera.position.z += event.deltaY * 0.1;
+                camera.position.z = Math.max(20, Math.min(200, camera.position.z));
+            });
+            
+            function updateCameraPosition() {
+                const radius = camera.position.length();
+                camera.position.x = radius * Math.cos(targetY) * Math.cos(targetX);
+                camera.position.y = radius * Math.sin(targetY);
+                camera.position.z = radius * Math.cos(targetY) * Math.sin(targetX);
+                camera.lookAt(0, 0, 0);
+            }
+            
+            setInterval(updateCameraPosition, 16);
+        }
+        
+        async function loadNetworkData() {
+            try {
+                // Load the LoRaWAN connectivity dataset
+                const response = await fetch('../lorawan_smart_meter_connectivity_dataset.csv');
+                const csvText = await response.text();
+                
+                networkData = parseCSV(csvText);
+                createNetworkVisualization();
+                updateStatistics();
+            } catch (error) {
+                console.error('Error loading network data:', error);
+                // Use sample data if CSV loading fails
+                loadSampleData();
+            }
+        }
+        
+        function parseCSV(csvText) {
+            const lines = csvText.split('\\n');
+            const headers = lines[0].split(',');
+            const data = [];
+            
+            for (let i = 1; i < Math.min(lines.length, 1001); i++) { // First 1000 meters
+                if (lines[i].trim()) {
+                    const values = lines[i].split(',');
+                    const row = {};
+                    headers.forEach((header, index) => {
+                        row[header.trim()] = values[index] ? values[index].trim() : '';
+                    });
+                    data.push(row);
+                }
+            }
+            
+            return data;
+        }
+        
+        function loadSampleData() {
+            // Sample data for demonstration
+            networkData = [
+                {
+                    SmartMeterID: 'TN_SM_0001',
+                    Region: 'Coimbatore',
+                    ConnectedGateway: 'GW_019',
+                    HopCount: '1',
+                    RelayPath: 'Direct',
+                    DailyConsumption_kWh: '19.86'
+                },
+                // Add more sample data as needed
+            ];
+            createNetworkVisualization();
+            updateStatistics();
+        }
+        
+        function createNetworkVisualization() {
+            // Clear existing objects
+            nodes = [];
+            connections = [];
+            
+            // Create gateways
+            Object.keys(gatewayPositions).forEach(gatewayId => {
+                const gateway = createGateway(gatewayId, gatewayPositions[gatewayId]);
+                nodes.push({ object: gateway, type: 'gateway', id: gatewayId, data: gatewayPositions[gatewayId] });
+            });
+            
+            // Create smart meters and connections
+            const meterPositions = {};
+            let meterIndex = 0;
+            
+            networkData.forEach(meter => {
+                const gatewayPos = gatewayPositions[meter.ConnectedGateway];
+                if (!gatewayPos) return;
+                
+                // Generate position around gateway
+                const angle = (meterIndex * 137.5) * Math.PI / 180; // Golden angle for distribution
+                const distance = 15 + Math.random() * 10;
+                const height = (Math.random() - 0.5) * 20;
+                
+                const meterPos = {
+                    x: gatewayPos.x + Math.cos(angle) * distance,
+                    y: gatewayPos.y + height,
+                    z: gatewayPos.z + Math.sin(angle) * distance,
+                    region: meter.Region
+                };
+                
+                meterPositions[meter.SmartMeterID] = meterPos;
+                
+                // Create meter object
+                const isRelay = meter.HopCount > 1;
+                const meterObject = createSmartMeter(meter.SmartMeterID, meterPos, isRelay);
+                nodes.push({ 
+                    object: meterObject, 
+                    type: isRelay ? 'relay' : 'meter', 
+                    id: meter.SmartMeterID, 
+                    data: meter 
+                });
+                
+                // Create connections
+                if (meter.RelayPath === 'Direct') {
+                    // Direct connection to gateway
+                    const connection = createConnection(meterPos, gatewayPos);
+                    connections.push(connection);
+                } else {
+                    // Multi-hop connection
+                    const relayIds = meter.RelayPath.split(' -> ');
+                    let currentPos = meterPos;
+                    
+                    relayIds.forEach(relayId => {
+                        if (meterPositions[relayId]) {
+                            const connection = createConnection(currentPos, meterPositions[relayId]);
+                            connections.push(connection);
+                            currentPos = meterPositions[relayId];
+                        }
+                    });
+                    
+                    // Final connection to gateway
+                    const finalConnection = createConnection(currentPos, gatewayPos);
+                    connections.push(finalConnection);
+                }
+                
+                meterIndex++;
+            });
+        }
+        
+        function createGateway(id, position) {
+            const geometry = new THREE.ConeGeometry(2, 6, 8);
+            const material = new THREE.MeshLambertMaterial({ color: 0xe74c3c });
+            const gateway = new THREE.Mesh(geometry, material);
+            
+            gateway.position.set(position.x, position.y, position.z);
+            gateway.userData = { type: 'gateway', id: id };
+            
+            // Add antenna
+            const antennaGeometry = new THREE.CylinderGeometry(0.1, 0.1, 8);
+            const antennaMaterial = new THREE.MeshLambertMaterial({ color: 0x34495e });
+            const antenna = new THREE.Mesh(antennaGeometry, antennaMaterial);
+            antenna.position.y = 7;
+            gateway.add(antenna);
+            
+            scene.add(gateway);
+            return gateway;
+        }
+        
+        function createSmartMeter(id, position, isRelay) {
+            const geometry = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+            const color = isRelay ? 0xf39c12 : 0x3498db;
+            const material = new THREE.MeshLambertMaterial({ color: color });
+            const meter = new THREE.Mesh(geometry, material);
+            
+            meter.position.set(position.x, position.y, position.z);
+            meter.userData = { type: isRelay ? 'relay' : 'meter', id: id };
+            
+            scene.add(meter);
+            return meter;
+        }
+        
+        function createConnection(pos1, pos2) {
+            const points = [
+                new THREE.Vector3(pos1.x, pos1.y, pos1.z),
+                new THREE.Vector3(pos2.x, pos2.y, pos2.z)
+            ];
+            
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            const material = new THREE.LineBasicMaterial({ color: 0x2ecc71, opacity: 0.6, transparent: true });
+            const line = new THREE.Line(geometry, material);
+            
+            scene.add(line);
+            return line;
+        }
+        
+        function onMouseClick(event) {
+            const mouse = new THREE.Vector2();
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            
+            const intersects = raycaster.intersectObjects(scene.children);
+            
+            if (intersects.length > 0) {
+                const object = intersects[0].object;
+                if (object.userData && object.userData.type) {
+                    selectObject(object);
+                }
+            }
+        }
+        
+        function selectObject(object) {
+            // Reset previous selection
+            if (selectedObject) {
+                selectedObject.material.emissive.setHex(0x000000);
+            }
+            
+            selectedObject = object;
+            object.material.emissive.setHex(0x444444);
+            
+            // Update info panel
+            const nodeData = nodes.find(n => n.object === object);
+            if (nodeData) {
+                updateInfoPanel(nodeData);
+            }
+        }
+        
+        function updateInfoPanel(nodeData) {
+            const infoDiv = document.getElementById('selected-info');
+            
+            if (nodeData.type === 'gateway') {
+                infoDiv.innerHTML = `
+                    <h4 class="gateway">Gateway: ${nodeData.id}</h4>
+                    <p><strong>Region:</strong> ${nodeData.data.region}</p>
+                    <p><strong>Position:</strong> (${nodeData.data.x}, ${nodeData.data.y}, ${nodeData.data.z})</p>
+                    <p><strong>Connected Meters:</strong> ${getConnectedMetersCount(nodeData.id)}</p>
+                `;
+            } else {
+                const data = nodeData.data;
+                infoDiv.innerHTML = `
+                    <h4 class="${nodeData.type}">${nodeData.type === 'relay' ? 'Relay Meter' : 'Smart Meter'}: ${nodeData.id}</h4>
+                    <p><strong>Region:</strong> ${data.Region || 'Unknown'}</p>
+                    <p><strong>Zone:</strong> ${data.Zone || 'Unknown'}</p>
+                    <p><strong>Connected Gateway:</strong> ${data.ConnectedGateway || 'Unknown'}</p>
+                    <p><strong>Hop Count:</strong> ${data.HopCount || 'Unknown'}</p>
+                    <p><strong>Daily Consumption:</strong> ${data.DailyConsumption_kWh || 'Unknown'} kWh</p>
+                    <p><strong>Monthly Consumption:</strong> ${data.MonthlyConsumption_kWh || 'Unknown'} kWh</p>
+                    ${data.RelayPath !== 'Direct' ? `<p><strong>Relay Path:</strong> ${data.RelayPath}</p>` : ''}
+                `;
+            }
+        }
+        
+        function getConnectedMetersCount(gatewayId) {
+            return networkData.filter(meter => meter.ConnectedGateway === gatewayId).length;
+        }
+        
+        function updateStatistics() {
+            const uniqueGateways = new Set(networkData.map(meter => meter.ConnectedGateway)).size;
+            const totalMeters = networkData.length;
+            const relayMeters = networkData.filter(meter => meter.HopCount > 1).length;
+            const coverage = Math.round((totalMeters / 1000) * 100);
+            
+            document.getElementById('gateway-count').textContent = uniqueGateways;
+            document.getElementById('meter-count').textContent = totalMeters;
+            document.getElementById('relay-count').textContent = relayMeters;
+            document.getElementById('coverage').textContent = coverage;
+        }
+        
+        function filterByRegion() {
+            const selectedRegion = document.getElementById('region-filter').value;
+            
+            nodes.forEach(node => {
+                if (selectedRegion === 'all') {
+                    node.object.visible = true;
+                } else {
+                    const nodeRegion = node.data.Region || node.data.region;
+                    node.object.visible = nodeRegion === selectedRegion;
+                }
+            });
+            
+            connections.forEach(connection => {
+                connection.visible = selectedRegion === 'all';
+            });
+        }
+        
+        function resetView() {
+            camera.position.set(0, 0, 100);
+            camera.lookAt(0, 0, 0);
+        }
+        
+        function toggleAnimations() {
+            animationsEnabled = !animationsEnabled;
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (animationsEnabled) {
+                // Rotate gateways
+                nodes.forEach(node => {
+                    if (node.type === 'gateway') {
+                        node.object.rotation.y += 0.01;
+                    }
+                });
+                
+                // Pulse connections
+                const time = Date.now() * 0.001;
+                connections.forEach((connection, index) => {
+                    connection.material.opacity = 0.3 + Math.sin(time + index) * 0.3;
+                });
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        function goBack() {
+            // Navigate back to DISCOM portal
+            window.location.href = '../smart-meter-dashboard.html#discom';
+        }
+        
+        // Initialize the visualization
+        init();
+    </script>
+</body>
+</html>

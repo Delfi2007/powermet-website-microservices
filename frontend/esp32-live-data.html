@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 Live Data - PowerMet Smart Meter</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            background: rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+        .nav-link:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        .page-title {
+            font-size: 2.5em;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .live-status {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+        }
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .meter-display {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+        .meter-id {
+            text-align: center;
+            font-size: 1.5em;
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+        .readings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .reading-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            border-left: 4px solid #4facfe;
+            transition: transform 0.3s ease;
+        }
+        .reading-card:hover {
+            transform: translateY(-3px);
+        }
+        .reading-value {
+            font-size: 2.2em;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        .reading-label {
+            color: #666;
+            font-size: 1em;
+            margin-bottom: 5px;
+        }
+        .reading-unit {
+            color: #4facfe;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        .reading-timestamp {
+            color: #28a745;
+            font-size: 0.8em;
+            margin-top: 5px;
+        }
+        .data-stream {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+        .stream-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .stream-title {
+            font-size: 1.3em;
+            color: #2c3e50;
+        }
+        .auto-refresh {
+            color: #28a745;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .data-log {
+            background: #1e1e1e;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            border-radius: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+        }
+        .log-timestamp {
+            color: #888;
+        }
+        .log-data {
+            color: #00ff41;
+        }
+        .controls {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .control-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79,172,254,0.3);
+        }
+        .control-btn.stop {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+        @media (max-width: 768px) {
+            .readings-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">📡 ESP32 Live Data Stream</div>
+            <div class="nav-links">
+                <a href="discom-portal.html" class="nav-link">← Back to DISCOM Portal</a>
+                <a href="smart-meter-dashboard.html" class="nav-link">Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1 class="page-title">📡 Real-Time ESP32 Smart Meter Data</h1>
+        
+        <div class="live-status">
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                LIVE DATA STREAM ACTIVE
+            </div>
+        </div>
+
+        <div class="meter-display">
+            <div class="meter-id">ESP32_001 - Live Prototype Smart Meter</div>
+            <div style="text-align: center; margin-bottom: 20px; color: #28a745; font-weight: 600;">
+                🔴 LIVE PROTOTYPE DATA - Not from CSV Dataset
+            </div>
+            <div class="readings-grid" id="readingsGrid">
+                <!-- Real-time prototype readings will be populated here -->
+            </div>
+        </div>
+
+        <div class="data-stream">
+            <div class="stream-header">
+                <h3 class="stream-title">Live Data Stream Console</h3>
+                <div class="auto-refresh">
+                    <div class="status-dot" style="width: 8px; height: 8px;"></div>
+                    Auto-refresh every 3 seconds
+                </div>
+            </div>
+            <div class="data-log" id="dataLog">
+                <!-- Live data log entries will appear here -->
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn" onclick="pauseStream()">⏸️ Pause Stream</button>
+            <button class="control-btn" onclick="resumeStream()">▶️ Resume Stream</button>
+            <button class="control-btn" onclick="clearLog()">🗑️ Clear Log</button>
+            <button class="control-btn" onclick="exportData()">💾 Export Data</button>
+        </div>
+    </div>
+
+    <!-- Load the data management system -->
+    <script src="js/smart-meter-data.js"></script>
+    
+    <script>
+        let isStreamActive = true;
+        let logEntries = [];
+
+        // Update the display with current prototype meter reading
+        function updateMeterDisplay(reading) {
+            const readingsGrid = document.getElementById('readingsGrid');
+            
+            readingsGrid.innerHTML = `
+                <div class="reading-card">
+                    <div class="reading-value">${reading.kw}</div>
+                    <div class="reading-label">Current Power</div>
+                    <div class="reading-unit">kW</div>
+                    <div class="reading-timestamp">LIVE: ${reading.timestamp.toLocaleTimeString()}</div>
+                </div>
+                <div class="reading-card">
+                    <div class="reading-value">${reading.voltage}</div>
+                    <div class="reading-label">Voltage</div>
+                    <div class="reading-unit">V</div>
+                    <div class="reading-timestamp">LIVE: ${reading.timestamp.toLocaleTimeString()}</div>
+                </div>
+                <div class="reading-card">
+                    <div class="reading-value">${reading.current}</div>
+                    <div class="reading-label">Current</div>
+                    <div class="reading-unit">A</div>
+                    <div class="reading-timestamp">LIVE: ${reading.timestamp.toLocaleTimeString()}</div>
+                </div>
+                <div class="reading-card">
+                    <div class="reading-value">${reading.temperature}</div>
+                    <div class="reading-label">Temperature</div>
+                    <div class="reading-unit">°C</div>
+                    <div class="reading-timestamp">LIVE: ${reading.timestamp.toLocaleTimeString()}</div>
+                </div>
+                <div class="reading-card">
+                    <div class="reading-value">${reading.humidity}</div>
+                    <div class="reading-label">Humidity</div>
+                    <div class="reading-unit">%</div>
+                    <div class="reading-timestamp">LIVE: ${reading.timestamp.toLocaleTimeString()}</div>
+                </div>
+                <div class="reading-card">
+                    <div class="reading-value">${reading.power_factor || '0.95'}</div>
+                    <div class="reading-label">Power Factor</div>
+                    <div class="reading-unit">-</div>
+                    <div class="reading-timestamp">LIVE: ${reading.timestamp.toLocaleTimeString()}</div>
+                </div>
+                <div class="reading-card">
+                    <div class="reading-value">${reading.frequency || '50.0'}</div>
+                    <div class="reading-label">Frequency</div>
+                    <div class="reading-unit">Hz</div>
+                    <div class="reading-timestamp">LIVE: ${reading.timestamp.toLocaleTimeString()}</div>
+                </div>
+                <div class="reading-card">
+                    <div class="reading-value">${reading.signal_strength || '-55 dBm'}</div>
+                    <div class="reading-label">Signal Strength</div>
+                    <div class="reading-unit">dBm</div>
+                    <div class="reading-timestamp">LIVE: ${reading.timestamp.toLocaleTimeString()}</div>
+                </div>
+            `;
+        }
+
+        // Add entry to the live prototype data log
+        function addLogEntry(reading) {
+            const timestamp = reading.timestamp.toLocaleTimeString();
+            const status = reading.status === 'live_prototype' ? '[PROTOTYPE]' : '[SIMULATED]';
+            const entry = `${status} [${timestamp}] ESP32_001: P=${reading.kw}kW, V=${reading.voltage}V, I=${reading.current}A, T=${reading.temperature}°C, H=${reading.humidity}%, PF=${reading.power_factor || '0.95'}, f=${reading.frequency || '50.0'}Hz`;
+            
+            logEntries.unshift(entry);
+            if (logEntries.length > 50) {
+                logEntries = logEntries.slice(0, 50); // Keep only last 50 entries
+            }
+
+            updateDataLog();
+        }
+
+        // Update the visual data log
+        function updateDataLog() {
+            const dataLog = document.getElementById('dataLog');
+            dataLog.innerHTML = logEntries.map(entry => 
+                `<div class="log-entry">
+                    <span class="log-timestamp">${entry.split(']')[0]}]</span>
+                    <span class="log-data">${entry.split('] ')[1]}</span>
+                </div>`
+            ).join('');
+            
+            // Auto-scroll to top for newest entries
+            dataLog.scrollTop = 0;
+        }
+
+        // Listen for real-time data updates
+        window.addEventListener('meterDataUpdate', (event) => {
+            if (isStreamActive) {
+                const reading = event.detail;
+                updateMeterDisplay(reading);
+                addLogEntry(reading);
+            }
+        });
+
+        // Control functions
+        function pauseStream() {
+            isStreamActive = false;
+            document.querySelector('.status-indicator').innerHTML = 
+                '<div class="status-dot" style="animation: none; background: #dc3545;"></div>STREAM PAUSED';
+            document.querySelector('.status-indicator').style.background = '#dc3545';
+        }
+
+        function resumeStream() {
+            isStreamActive = true;
+            document.querySelector('.status-indicator').innerHTML = 
+                '<div class="status-dot"></div>LIVE DATA STREAM ACTIVE';
+            document.querySelector('.status-indicator').style.background = '#28a745';
+        }
+
+        function clearLog() {
+            logEntries = [];
+            updateDataLog();
+        }
+
+        function exportData() {
+            const data = logEntries.join('\n');
+            const blob = new Blob([data], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `esp32_data_${new Date().toISOString().split('T')[0]}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize display when page loads
+        window.addEventListener('load', () => {
+            // Wait for data system to initialize
+            setTimeout(() => {
+                if (window.getMeterReading) {
+                    const reading = window.getMeterReading();
+                    updateMeterDisplay(reading);
+                    addLogEntry(reading);
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

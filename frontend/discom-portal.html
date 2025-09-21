@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DISCOM Portal - PowerMet Smart Meter</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .user-info span {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        .tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .tab-btn {
+            background: #e9ecef;
+            color: #333;
+            border: none;
+            border-radius: 10px 10px 0 0;
+            padding: 15px 30px;
+            font-size: 1em;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            box-shadow: 0 2px 10px rgba(79,172,254,0.1);
+        }
+        .tab-content {
+            background: white;
+            border-radius: 0 0 15px 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            padding: 30px;
+            min-height: 350px;
+        }
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">⚡ PowerMet DISCOM Portal</div>
+            <div class="user-info">
+                <span id="userEmail">discom@powermet.com</span>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="tabs">
+            <button class="tab-btn active" id="tab-discom" onclick="showTab('discom')">DISCOM Operational Portal</button>
+            <button class="tab-btn" id="tab-esp32" onclick="showTab('esp32')">ESP32 Monitor</button>
+            <button class="tab-btn" id="tab-admin" onclick="showTab('admin')">Admin Panel</button>
+        </div>
+        <div class="tab-content" id="tab-content-discom">
+            <h2>🛠️ DISCOM Operational Portal</h2>
+            <p>Grid management, device search, tamper alerts, and regional analytics.</p>
+            <button onclick="showGridMonitoring()" class="tab-btn">Grid Monitoring</button>
+            <button onclick="showDeviceSearch()" class="tab-btn">Device Search</button>
+            <button onclick="showTamperAlerts()" class="tab-btn">Tamper Alerts</button>
+            <button onclick="showRegionalAnalytics()" class="tab-btn">Regional Analytics</button>
+        </div>
+        <div class="tab-content" id="tab-content-esp32" style="display:none;">
+            <h2>📡 ESP32 Device Monitor</h2>
+            <p>Monitor live data, signal quality, device configuration, and sync status for all smart meters.</p>
+            <button onclick="showLiveData()" class="tab-btn">Live Data Stream</button>
+            <button onclick="showSignalQuality()" class="tab-btn">Signal Quality</button>
+            <button onclick="showDeviceConfig()" class="tab-btn">Device Configuration</button>
+            <button onclick="showSyncStatus()" class="tab-btn">Data Sync Status</button>
+        </div>
+        <div class="tab-content" id="tab-content-admin" style="display:none;">
+            <h2>⚙️ Admin Panel</h2>
+            <p>Manage users, view system health, logs, and configuration.</p>
+            <button onclick="showUserManagement()" class="tab-btn">User Management</button>
+            <button onclick="showSystemLogs()" class="tab-btn">System Logs</button>
+            <button onclick="showConfiguration()" class="tab-btn">Configuration</button>
+            <a href="http://localhost:8761" target="_blank" class="tab-btn">Eureka Dashboard</a>
+        </div>
+    </div>
+    <script>
+        // Load user info on page load
+        window.onload = function() {
+            const userData = localStorage.getItem('powermet_user');
+            if (!userData) {
+                window.location.href = 'login.html';
+                return;
+            }
+            const user = JSON.parse(userData);
+            if (user.portal !== 'discom') {
+                window.location.href = 'login.html';
+                return;
+            }
+            document.getElementById('userEmail').textContent = user.email;
+        };
+        function logout() {
+            localStorage.removeItem('powermet_user');
+            window.location.href = 'login.html';
+        }
+        function showTab(tab) {
+            ['discom','esp32','admin'].forEach(t => {
+                document.getElementById('tab-content-' + t).style.display = (t === tab) ? 'block' : 'none';
+                document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+            });
+        }
+        // Navigation functions to redirect to dedicated pages
+        function showGridMonitoring() { window.location.href = 'grid-monitoring.html'; }
+        function showDeviceSearch() { window.location.href = 'device-search.html'; }
+        function showTamperAlerts() { window.location.href = 'tamper-alerts.html'; }
+        function showRegionalAnalytics() { window.location.href = 'regional-analytics.html'; }
+        function showLiveData() { window.location.href = 'esp32-live-data.html'; }
+        function showSignalQuality() { window.location.href = 'signal-quality.html'; }
+        function showDeviceConfig() { window.location.href = 'device-config.html'; }
+        function showSyncStatus() { alert('🔄 Data Synchronization Status:\n\nESP32_001: ✅ Synced (2 min ago)\nESP32_005: ❌ Offline (2 hours ago)'); }
+        function showUserManagement() { window.location.href = 'user-management.html'; }
+        function showSystemLogs() { alert('📋 Recent System Logs:\n\n[INFO] ESP32_001 data received\n[WARN] ESP32_005 signal weak'); }
+        function showConfiguration() { alert('⚙️ System Configuration:\n\nDatabase: MySQL 8.0 (Connected)\nCache: Redis (Online)\nSecurity: JWT Enabled'); }
+    </script>
+</body>
+</html>

@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DISCOM Control Center - Tamil Nadu</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/jquery.dataTables.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .header h1 {
+            margin-bottom: 10px;
+            color: #ecf0f1;
+        }
+        
+        .header p {
+            color: #bdc3c7;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            padding: 15px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            background: transparent;
+            color: white;
+        }
+        
+        .nav-tab.active {
+            background: rgba(52, 152, 219, 0.7);
+        }
+        
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .content {
+            padding: 20px;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+        
+        .stat-card h3 {
+            color: #3498db;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .stat-card .value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #ecf0f1;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card .label {
+            color: #bdc3c7;
+            font-size: 0.9em;
+        }
+        
+        .chart-container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 20px;
+        }
+        
+        .data-table-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .control-group label {
+            color: #bdc3c7;
+            font-size: 0.9em;
+        }
+        
+        .control-group select,
+        .control-group input {
+            padding: 8px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+        }
+        
+        .region-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .region-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .region-card h4 {
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+        
+        .meter-count {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #ecf0f1;
+            margin-bottom: 10px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            transition: width 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+                margin: 10px;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚡ DISCOM Control Center</h1>
+        <p>Tamil Nadu Smart Grid Management System - Monitoring 1000+ Smart Meters</p>
+    </div>
+    
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showTab('overview')">📊 Overview</button>
+        <button class="nav-tab" onclick="showTab('meters')">🔌 Smart Meters</button>
+        <button class="nav-tab" onclick="showTab('network')">🌐 Network</button>
+        <button class="nav-tab" onclick="showTab('analytics')">📈 Analytics</button>
+        <button class="nav-tab" onclick="showTab('alerts')">🚨 Alerts</button>
+    </div>
+    
+    <div class="content">
+        <!-- Overview Tab -->
+        <div id="overview-tab" class="tab-content active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>📊 Total Smart Meters</h3>
+                    <div class="value" id="total-meters">1000</div>
+                    <div class="label">Active Connections</div>
+                </div>
+                <div class="stat-card">
+                    <h3>⚡ Total Consumption</h3>
+                    <div class="value" id="total-consumption">18,450</div>
+                    <div class="label">kWh Today</div>
+                </div>
+                <div class="stat-card">
+                    <h3>💰 Revenue Generated</h3>
+                    <div class="value" id="total-revenue">₹1.1M</div>
+                    <div class="label">This Month</div>
+                </div>
+                <div class="stat-card">
+                    <h3>🌐 Network Health</h3>
+                    <div class="value" id="network-health">98.5%</div>
+                    <div class="label">Uptime</div>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h3>📈 Regional Consumption Overview</h3>
+                <canvas id="regionChart"></canvas>
+            </div>
+            
+            <div class="region-grid" id="region-overview">
+                <!-- Regional data will be populated here -->
+            </div>
+        </div>
+        
+        <!-- Smart Meters Tab -->
+        <div id="meters-tab" class="tab-content">
+            <div class="controls">
+                <div class="control-group">
+                    <label>Filter by Region:</label>
+                    <select id="region-filter" onchange="filterMeters()">
+                        <option value="all">All Regions</option>
+                        <option value="Chennai">Chennai</option>
+                        <option value="Coimbatore">Coimbatore</option>
+                        <option value="Salem">Salem</option>
+                        <option value="Trichy">Trichy</option>
+                        <option value="Erode">Erode</option>
+                        <option value="Madurai">Madurai</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Filter by Zone:</label>
+                    <select id="zone-filter" onchange="filterMeters()">
+                        <option value="all">All Zones</option>
+                        <option value="Urban">Urban</option>
+                        <option value="Semi-Urban">Semi-Urban</option>
+                        <option value="Rural">Rural</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Search Meter ID:</label>
+                    <input type="text" id="meter-search" placeholder="TN_SM_0001" onkeyup="searchMeters()">
+                </div>
+                <div class="control-group">
+                    <label>&nbsp;</label>
+                    <button class="btn" onclick="refreshMeterData()">🔄 Refresh Data</button>
+                </div>
+            </div>
+            
+            <div class="data-table-container">
+                <h3>Smart Meter Database (1000 Meters)</h3>
+                <table id="meters-table" class="display">
+                    <thead>
+                        <tr>
+                            <th>Meter ID</th>
+                            <th>Region</th>
+                            <th>Zone</th>
+                            <th>Daily (kWh)</th>
+                            <th>Monthly (kWh)</th>
+                            <th>Daily Cost</th>
+                            <th>Monthly Cost</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="meters-tbody">
+                        <!-- Data will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Network Tab -->
+        <div id="network-tab" class="tab-content">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>🌐 LoRaWAN Gateways</h3>
+                    <div class="value">20</div>
+                    <div class="label">Active Gateways</div>
+                </div>
+                <div class="stat-card">
+                    <h3>📡 Direct Connections</h3>
+                    <div class="value" id="direct-connections">750</div>
+                    <div class="label">Single Hop</div>
+                </div>
+                <div class="stat-card">
+                    <h3>🔗 Multi-hop Connections</h3>
+                    <div class="value" id="multi-hop-connections">250</div>
+                    <div class="label">Relay Paths</div>
+                </div>
+                <div class="stat-card">
+                    <h3>📶 Signal Quality</h3>
+                    <div class="value">92%</div>
+                    <div class="label">Average RSSI</div>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h3>🗺️ 3D Network Visualization</h3>
+                <p>Interactive 3D view of LoRaWAN network topology across Tamil Nadu</p>
+                <button class="btn btn-success" onclick="open3DVisualization()">🚀 Launch 3D Network View</button>
+            </div>
+            
+            <div class="chart-container">
+                <h3>📊 Network Performance</h3>
+                <canvas id="networkChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Analytics Tab -->
+        <div id="analytics-tab" class="tab-content">
+            <div class="chart-container">
+                <h3>📈 Consumption Trends</h3>
+                <canvas id="trendChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <h3>🏠 Appliance Consumption Analysis</h3>
+                <canvas id="applianceChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <h3>💰 Revenue Analytics</h3>
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Alerts Tab -->
+        <div id="alerts-tab" class="tab-content">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>🚨 Active Alerts</h3>
+                    <div class="value">12</div>
+                    <div class="label">Needs Attention</div>
+                </div>
+                <div class="stat-card">
+                    <h3>⚠️ Tamper Attempts</h3>
+                    <div class="value">3</div>
+                    <div class="label">Last 24 Hours</div>
+                </div>
+                <div class="stat-card">
+                    <h3>🔧 Maintenance Due</h3>
+                    <div class="value">8</div>
+                    <div class="label">Scheduled</div>
+                </div>
+                <div class="stat-card">
+                    <h3>📶 Signal Issues</h3>
+                    <div class="value">5</div>
+                    <div class="label">Weak Signals</div>
+                </div>
+            </div>
+            
+            <div class="data-table-container">
+                <h3>Recent Alerts</h3>
+                <div id="alerts-list">
+                    <!-- Alerts will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let meterData = [];
+        let filteredData = [];
+        let metersTable = null;
+        
+        // Load Tamil Nadu smart meter dataset
+        async function loadMeterData() {
+            try {
+                const response = await fetch('tamilnadu_smart_meter_dataset.csv');
+                const csvText = await response.text();
+                
+                const lines = csvText.split('\\n');
+                const headers = lines[0].split(',');
+                meterData = [];
+                
+                for (let i = 1; i < Math.min(lines.length, 1001); i++) {
+                    if (lines[i].trim()) {
+                        const values = lines[i].split(',');
+                        const meter = {};
+                        
+                        headers.forEach((header, index) => {
+                            meter[header.trim()] = values[index] ? values[index].trim() : '';
+                        });
+                        
+                        meterData.push(meter);
+                    }
+                }
+                
+                filteredData = [...meterData];
+                console.log('Loaded', meterData.length, 'smart meters');
+                
+                // Initialize all components
+                initializeOverview();
+                initializeMetersTable();
+                initializeCharts();
+                initializeAlerts();
+                
+            } catch (error) {
+                console.error('Error loading meter data:', error);
+                loadSampleData();
+            }
+        }
+        
+        function loadSampleData() {
+            // Generate sample data if CSV loading fails
+            meterData = [];
+            const regions = ['Chennai', 'Coimbatore', 'Salem', 'Trichy', 'Erode', 'Madurai'];
+            const zones = ['Urban', 'Semi-Urban', 'Rural'];
+            
+            for (let i = 1; i <= 1000; i++) {
+                const meterId = `TN_SM_${i.toString().padStart(4, '0')}`;
+                const region = regions[Math.floor(Math.random() * regions.length)];
+                const zone = zones[Math.floor(Math.random() * zones.length)];
+                const dailyConsumption = (10 + Math.random() * 20).toFixed(2);
+                const monthlyConsumption = (parseFloat(dailyConsumption) * 30).toFixed(2);
+                const dailyCost = (parseFloat(dailyConsumption) * 6).toFixed(2);
+                const monthlyCost = (parseFloat(monthlyConsumption) * 6).toFixed(2);
+                
+                meterData.push({
+                    SmartMeterID: meterId,
+                    Region: region,
+                    Zone: zone,
+                    DailyConsumption_kWh: dailyConsumption,
+                    MonthlyConsumption_kWh: monthlyConsumption,
+                    DailyCost_INR: dailyCost,
+                    MonthlyCost_INR: monthlyCost,
+                    Fan_kWh: (Math.random() * 5).toFixed(2),
+                    TV_kWh: (Math.random() * 5).toFixed(2),
+                    Fridge_kWh: (Math.random() * 5).toFixed(2),
+                    WashingMachine_kWh: (Math.random() * 5).toFixed(2),
+                    AC_kWh: (Math.random() * 5).toFixed(2),
+                    Heater_kWh: (Math.random() * 5).toFixed(2),
+                    Lights_kWh: (Math.random() * 5).toFixed(2),
+                    Computer_kWh: (Math.random() * 5).toFixed(2)
+                });
+            }
+            
+            filteredData = [...meterData];
+            initializeOverview();
+            initializeMetersTable();
+            initializeCharts();
+            initializeAlerts();
+        }
+        
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Remove active class from all nav tabs
+            const navTabs = document.querySelectorAll('.nav-tab');
+            navTabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function initializeOverview() {
+            // Calculate overview statistics
+            const totalMeters = meterData.length;
+            const totalConsumption = meterData.reduce((sum, meter) => 
+                sum + parseFloat(meter.DailyConsumption_kWh || 0), 0);
+            const totalRevenue = meterData.reduce((sum, meter) => 
+                sum + parseFloat(meter.MonthlyCost_INR || 0), 0);
+            
+            document.getElementById('total-meters').textContent = totalMeters.toLocaleString();
+            document.getElementById('total-consumption').textContent = totalConsumption.toFixed(0);
+            document.getElementById('total-revenue').textContent = '₹' + (totalRevenue / 100000).toFixed(1) + 'L';
+            
+            // Create regional overview
+            createRegionalOverview();
+        }
+        
+        function createRegionalOverview() {
+            const regionContainer = document.getElementById('region-overview');
+            const regionStats = {};
+            
+            meterData.forEach(meter => {
+                const region = meter.Region;
+                if (!regionStats[region]) {
+                    regionStats[region] = {
+                        count: 0,
+                        consumption: 0,
+                        revenue: 0
+                    };
+                }
+                regionStats[region].count++;
+                regionStats[region].consumption += parseFloat(meter.DailyConsumption_kWh || 0);
+                regionStats[region].revenue += parseFloat(meter.DailyCost_INR || 0);
+            });
+            
+            regionContainer.innerHTML = '';
+            Object.keys(regionStats).forEach(region => {
+                const stats = regionStats[region];
+                const progressPercent = (stats.count / meterData.length) * 100;
+                
+                const regionCard = document.createElement('div');
+                regionCard.className = 'region-card';
+                regionCard.innerHTML = `
+                    <h4>${region} Region</h4>
+                    <div class="meter-count">${stats.count} Meters</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${progressPercent}%"></div>
+                    </div>
+                    <div style="font-size: 0.9em; color: #bdc3c7;">
+                        Daily: ${stats.consumption.toFixed(1)} kWh<br>
+                        Revenue: ₹${stats.revenue.toFixed(0)}
+                    </div>
+                `;
+                regionContainer.appendChild(regionCard);
+            });
+        }
+        
+        function initializeMetersTable() {
+            const tbody = document.getElementById('meters-tbody');
+            tbody.innerHTML = '';
+            
+            meterData.forEach(meter => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${meter.SmartMeterID}</td>
+                    <td>${meter.Region}</td>
+                    <td>${meter.Zone}</td>
+                    <td>${parseFloat(meter.DailyConsumption_kWh).toFixed(2)}</td>
+                    <td>${parseFloat(meter.MonthlyConsumption_kWh).toFixed(2)}</td>
+                    <td>₹${parseFloat(meter.DailyCost_INR).toFixed(2)}</td>
+                    <td>₹${parseFloat(meter.MonthlyCost_INR).toFixed(2)}</td>
+                    <td><span style="color: #27ae60;">🟢 Online</span></td>
+                    <td>
+                        <button class="btn" style="padding: 5px 10px; font-size: 0.8em;" 
+                                onclick="viewMeterDetails('${meter.SmartMeterID}')">View</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            // Initialize DataTable
+            if (metersTable) {
+                metersTable.destroy();
+            }
+            
+            metersTable = $('#meters-table').DataTable({
+                pageLength: 25,
+                responsive: true,
+                order: [[0, 'asc']]
+            });
+        }
+        
+        function initializeCharts() {
+            createRegionChart();
+            createNetworkChart();
+            createTrendChart();
+            createApplianceChart();
+            createRevenueChart();
+        }
+        
+        function createRegionChart() {
+            const ctx = document.getElementById('regionChart').getContext('2d');
+            const regionData = {};
+            
+            meterData.forEach(meter => {
+                const region = meter.Region;
+                if (!regionData[region]) {
+                    regionData[region] = 0;
+                }
+                regionData[region] += parseFloat(meter.DailyConsumption_kWh || 0);
+            });
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(regionData),
+                    datasets: [{
+                        label: 'Daily Consumption (kWh)',
+                        data: Object.values(regionData),
+                        backgroundColor: [
+                            '#e74c3c', '#3498db', '#2ecc71', '#f39c12',
+                            '#9b59b6', '#1abc9c'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.8)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: 'rgba(255, 255, 255, 0.8)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'rgba(255, 255, 255, 0.8)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function createNetworkChart() {
+            const ctx = document.getElementById('networkChart').getContext('2d');
+            
+            // Generate sample network performance data
+            const days = [];
+            const uptime = [];
+            const throughput = [];
+            
+            for (let i = 7; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                days.push(date.toLocaleDateString());
+                uptime.push(95 + Math.random() * 5);
+                throughput.push(80 + Math.random() * 20);
+            }
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Network Uptime (%)',
+                        data: uptime,
+                        borderColor: '#2ecc71',
+                        backgroundColor: 'rgba(46, 204, 113, 0.1)',
+                        fill: true
+                    }, {
+                        label: 'Data Throughput (%)',
+                        data: throughput,
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)' }
+                        },
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: 'rgba(255, 255, 255, 0.8)' } }
+                    }
+                }
+            });
+        }
+        
+        function createTrendChart() {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            
+            // Generate trend data
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+            const consumption = months.map(() => 15000 + Math.random() * 5000);
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Monthly Consumption (MWh)',
+                        data: consumption,
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)' }
+                        },
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: 'rgba(255, 255, 255, 0.8)' } }
+                    }
+                }
+            });
+        }
+        
+        function createApplianceChart() {
+            const ctx = document.getElementById('applianceChart').getContext('2d');
+            
+            // Calculate total appliance consumption
+            const appliances = ['Fan', 'TV', 'Fridge', 'WashingMachine', 'AC', 'Heater', 'Lights', 'Computer'];
+            const applianceData = appliances.map(appliance => {
+                return meterData.reduce((sum, meter) => 
+                    sum + parseFloat(meter[`${appliance}_kWh`] || 0), 0);
+            });
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: appliances,
+                    datasets: [{
+                        data: applianceData,
+                        backgroundColor: [
+                            '#e74c3c', '#3498db', '#2ecc71', '#f39c12',
+                            '#9b59b6', '#1abc9c', '#34495e', '#e67e22'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: 'rgba(255, 255, 255, 0.8)' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function createRevenueChart() {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+            
+            // Calculate revenue by region
+            const regionRevenue = {};
+            meterData.forEach(meter => {
+                const region = meter.Region;
+                if (!regionRevenue[region]) {
+                    regionRevenue[region] = 0;
+                }
+                regionRevenue[region] += parseFloat(meter.MonthlyCost_INR || 0);
+            });
+            
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(regionRevenue),
+                    datasets: [{
+                        data: Object.values(regionRevenue),
+                        backgroundColor: [
+                            '#e74c3c', '#3498db', '#2ecc71', '#f39c12',
+                            '#9b59b6', '#1abc9c'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: 'rgba(255, 255, 255, 0.8)' }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function initializeAlerts() {
+            const alertsList = document.getElementById('alerts-list');
+            const alerts = [
+                { type: 'warning', message: 'TN_SM_0045 - High consumption detected', time: '2 minutes ago' },
+                { type: 'error', message: 'TN_SM_0123 - Tamper attempt detected', time: '5 minutes ago' },
+                { type: 'info', message: 'TN_SM_0234 - Maintenance due next week', time: '1 hour ago' },
+                { type: 'warning', message: 'GW_003 - Signal strength low', time: '2 hours ago' },
+                { type: 'error', message: 'TN_SM_0456 - Communication lost', time: '3 hours ago' }
+            ];
+            
+            alertsList.innerHTML = '';
+            alerts.forEach(alert => {
+                const alertDiv = document.createElement('div');
+                alertDiv.style.cssText = `
+                    padding: 10px; margin: 10px 0; border-radius: 5px;
+                    background: ${alert.type === 'error' ? '#e74c3c' : alert.type === 'warning' ? '#f39c12' : '#3498db'};
+                    color: white;
+                `;
+                alertDiv.innerHTML = `
+                    <strong>${alert.message}</strong><br>
+                    <small>${alert.time}</small>
+                `;
+                alertsList.appendChild(alertDiv);
+            });
+        }
+        
+        function filterMeters() {
+            const regionFilter = document.getElementById('region-filter').value;
+            const zoneFilter = document.getElementById('zone-filter').value;
+            
+            filteredData = meterData.filter(meter => {
+                const regionMatch = regionFilter === 'all' || meter.Region === regionFilter;
+                const zoneMatch = zoneFilter === 'all' || meter.Zone === zoneFilter;
+                return regionMatch && zoneMatch;
+            });
+            
+            updateMetersTable();
+        }
+        
+        function searchMeters() {
+            const searchTerm = document.getElementById('meter-search').value.toLowerCase();
+            
+            if (searchTerm === '') {
+                filteredData = [...meterData];
+            } else {
+                filteredData = meterData.filter(meter => 
+                    meter.SmartMeterID.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            updateMetersTable();
+        }
+        
+        function updateMetersTable() {
+            if (metersTable) {
+                metersTable.destroy();
+            }
+            
+            const tbody = document.getElementById('meters-tbody');
+            tbody.innerHTML = '';
+            
+            filteredData.forEach(meter => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${meter.SmartMeterID}</td>
+                    <td>${meter.Region}</td>
+                    <td>${meter.Zone}</td>
+                    <td>${parseFloat(meter.DailyConsumption_kWh).toFixed(2)}</td>
+                    <td>${parseFloat(meter.MonthlyConsumption_kWh).toFixed(2)}</td>
+                    <td>₹${parseFloat(meter.DailyCost_INR).toFixed(2)}</td>
+                    <td>₹${parseFloat(meter.MonthlyCost_INR).toFixed(2)}</td>
+                    <td><span style="color: #27ae60;">🟢 Online</span></td>
+                    <td>
+                        <button class="btn" style="padding: 5px 10px; font-size: 0.8em;" 
+                                onclick="viewMeterDetails('${meter.SmartMeterID}')">View</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            metersTable = $('#meters-table').DataTable({
+                pageLength: 25,
+                responsive: true,
+                order: [[0, 'asc']]
+            });
+        }
+        
+        function refreshMeterData() {
+            loadMeterData();
+        }
+        
+        function viewMeterDetails(meterId) {
+            // Open smart meter login with pre-filled meter ID
+            const url = `smart-meter-login.html?meterId=${meterId}`;
+            window.open(url, '_blank');
+        }
+        
+        function open3DVisualization() {
+            window.open('3d-network-visualization.html', '_blank', 'width=1400,height=900');
+        }
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMeterData();
+        });
+    </script>
+</body>
+</html>

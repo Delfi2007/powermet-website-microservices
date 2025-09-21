@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerMet - Current Bill</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            margin-left: 1rem;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .bill-header {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .bill-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .bill-card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .bill-amount {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 1rem 0;
+            color: #2c3e50;
+        }
+
+        .bill-section {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .bill-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .bill-table th,
+        .bill-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .bill-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .bill-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .chart-container {
+            height: 300px;
+            margin: 1rem 0;
+        }
+
+        .status-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .status-paid {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-pending {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-partial {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .bill-overview {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">💰 PowerMet - Current Bill</div>
+            <div>
+                <a href="consumer-dashboard.html" class="nav-btn">← Back to Dashboard</a>
+                <button class="nav-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="bill-header">
+            <h1>Current Electricity Bill</h1>
+            <p id="meter-info">Smart Meter Billing Statement</p>
+        </div>
+
+        <div class="bill-overview">
+            <div class="bill-card">
+                <h3>📊 Total Bill Amount</h3>
+                <div class="bill-amount" id="total-bill">₹0.00</div>
+                <p>Monthly charges for 30 days</p>
+            </div>
+            
+            <div class="bill-card">
+                <h3>✅ Amount Paid</h3>
+                <div class="bill-amount" id="paid-amount" style="color: #27ae60;">₹0.00</div>
+                <p>Successfully processed payments</p>
+            </div>
+            
+            <div class="bill-card">
+                <h3>⚠️ Outstanding Amount</h3>
+                <div class="bill-amount" id="outstanding-amount" style="color: #e74c3c;">₹0.00</div>
+                <p>Pending payment</p>
+            </div>
+            
+            <div class="bill-card">
+                <h3>📈 Average Daily</h3>
+                <div class="bill-amount" id="avg-daily" style="color: #3498db;">₹0.00</div>
+                <p>Per day consumption cost</p>
+            </div>
+        </div>
+
+        <div class="bill-section">
+            <h2>📋 Bill Summary</h2>
+            <table class="bill-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th>Units (kWh)</th>
+                        <th>Rate (₹/kWh)</th>
+                        <th>Amount (₹)</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="bill-breakdown">
+                    <!-- Bill breakdown will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bill-section">
+            <h2>📊 Daily Consumption Chart</h2>
+            <div class="chart-container">
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bill-section">
+            <h2>🏠 Appliance-wise Charges</h2>
+            <div class="chart-container">
+                <canvas id="applianceChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bill-section">
+            <h2>💳 Payment History</h2>
+            <table class="bill-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Transaction ID</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="payment-history">
+                    <!-- Payment history will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bill-section" style="text-align: center;">
+            <h2>⚡ Quick Actions</h2>
+            <button onclick="window.location.href='payment-center.html'" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border: none; padding: 1rem 2rem; border-radius: 10px; font-size: 1.1rem; margin: 0.5rem; cursor: pointer;">
+                💳 Pay Now
+            </button>
+            <button onclick="downloadBill()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 1rem 2rem; border-radius: 10px; font-size: 1.1rem; margin: 0.5rem; cursor: pointer;">
+                📄 Download Bill
+            </button>
+            <button onclick="emailBill()" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none; padding: 1rem 2rem; border-radius: 10px; font-size: 1.1rem; margin: 0.5rem; cursor: pointer;">
+                📧 Email Bill
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let meterData = null;
+        let dailyData = [];
+        let transactions = [];
+        let totalPaidAmount = 0;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            displayBill();
+            initializeCharts();
+        });
+
+        function loadData() {
+            const storedMeterData = sessionStorage.getItem('currentMeter');
+            const storedDailyData = sessionStorage.getItem('dailyData');
+            const storedTransactions = localStorage.getItem('powermet_transactions');
+            const storedPaidAmount = localStorage.getItem('powermet_paid_amount');
+
+            if (storedMeterData) {
+                meterData = JSON.parse(storedMeterData);
+            }
+
+            if (storedDailyData) {
+                dailyData = JSON.parse(storedDailyData);
+            }
+
+            if (storedTransactions) {
+                transactions = JSON.parse(storedTransactions);
+            }
+
+            if (storedPaidAmount) {
+                totalPaidAmount = parseFloat(storedPaidAmount);
+            }
+        }
+
+        function displayBill() {
+            if (!meterData) return;
+
+            document.getElementById('meter-info').textContent = `${meterData.SmartMeterID} | ${meterData.Region}, ${meterData.Zone}`;
+
+            const totalBill = parseFloat(meterData.MonthlyCost_INR);
+            const outstandingAmount = totalBill - totalPaidAmount;
+            const avgDaily = totalBill / 30;
+
+            document.getElementById('total-bill').textContent = '₹' + totalBill.toFixed(2);
+            document.getElementById('paid-amount').textContent = '₹' + totalPaidAmount.toFixed(2);
+            document.getElementById('outstanding-amount').textContent = '₹' + outstandingAmount.toFixed(2);
+            document.getElementById('avg-daily').textContent = '₹' + avgDaily.toFixed(2);
+
+            updateBillBreakdown();
+            updatePaymentHistory();
+        }
+
+        function updateBillBreakdown() {
+            const billBreakdown = document.getElementById('bill-breakdown');
+            const totalBill = parseFloat(meterData.MonthlyCost_INR);
+            const totalConsumption = parseFloat(meterData.MonthlyConsumption_kWh);
+            const rate = 6.0; // ₹6 per kWh
+
+            const breakdown = [
+                {
+                    description: 'Energy Charges',
+                    units: totalConsumption.toFixed(2),
+                    rate: rate.toFixed(2),
+                    amount: (totalConsumption * rate).toFixed(2),
+                    status: totalPaidAmount >= (totalConsumption * rate) ? 'paid' : 'pending'
+                },
+                {
+                    description: 'Fixed Charges',
+                    units: '-',
+                    rate: '-',
+                    amount: '50.00',
+                    status: totalPaidAmount >= 50 ? 'paid' : 'pending'
+                },
+                {
+                    description: 'Electricity Duty',
+                    units: '-',
+                    rate: '5%',
+                    amount: ((totalConsumption * rate) * 0.05).toFixed(2),
+                    status: 'pending'
+                }
+            ];
+
+            billBreakdown.innerHTML = breakdown.map(item => `
+                <tr>
+                    <td>${item.description}</td>
+                    <td>${item.units}</td>
+                    <td>${item.rate}</td>
+                    <td>₹${item.amount}</td>
+                    <td><span class="status-badge status-${item.status}">${item.status.toUpperCase()}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function updatePaymentHistory() {
+            const paymentHistory = document.getElementById('payment-history');
+            
+            if (transactions.length === 0) {
+                paymentHistory.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #7f8c8d;">No payments made yet</td></tr>';
+                return;
+            }
+
+            paymentHistory.innerHTML = transactions.slice(0, 10).map(transaction => `
+                <tr>
+                    <td>${transaction.timestamp}</td>
+                    <td>${transaction.id}</td>
+                    <td>₹${transaction.amount.toFixed(2)}</td>
+                    <td>${transaction.method.toUpperCase()}</td>
+                    <td><span class="status-badge status-paid">SUCCESS</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function initializeCharts() {
+            if (dailyData.length > 0) {
+                createDailyChart();
+                createApplianceChart();
+            }
+        }
+
+        function createDailyChart() {
+            const ctx = document.getElementById('dailyChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dailyData.map(day => `Day ${day.day}`),
+                    datasets: [{
+                        label: 'Daily Cost (₹)',
+                        data: dailyData.map(day => day.dailyCost),
+                        borderColor: '#4facfe',
+                        backgroundColor: 'rgba(79, 172, 254, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: '30-Day Cost Trend' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Cost (₹)' } }
+                    }
+                }
+            });
+        }
+
+        function createApplianceChart() {
+            const ctx = document.getElementById('applianceChart').getContext('2d');
+            
+            // Calculate average appliance consumption
+            const avgAppliances = {
+                Fan: dailyData.reduce((sum, day) => sum + day.appliances.Fan, 0) / dailyData.length,
+                TV: dailyData.reduce((sum, day) => sum + day.appliances.TV, 0) / dailyData.length,
+                Fridge: dailyData.reduce((sum, day) => sum + day.appliances.Fridge, 0) / dailyData.length,
+                AC: dailyData.reduce((sum, day) => sum + day.appliances.AC, 0) / dailyData.length,
+                WashingMachine: dailyData.reduce((sum, day) => sum + day.appliances.WashingMachine, 0) / dailyData.length,
+                Lights: dailyData.reduce((sum, day) => sum + day.appliances.Lights, 0) / dailyData.length
+            };
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(avgAppliances),
+                    datasets: [{
+                        data: Object.values(avgAppliances).map(val => (val * 6 * 30).toFixed(2)), // Monthly cost
+                        backgroundColor: [
+                            '#FF6384',
+                            '#36A2EB',
+                            '#FFCE56',
+                            '#4BC0C0',
+                            '#9966FF',
+                            '#FF9F40'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: { display: true, text: 'Monthly Appliance-wise Charges (₹)' },
+                        legend: { position: 'right' }
+                    }
+                }
+            });
+        }
+
+        function downloadBill() {
+            alert('📄 Bill download feature will generate a PDF with complete billing details including consumption breakdown, payment history, and due amounts.');
+        }
+
+        function emailBill() {
+            alert('📧 Email bill feature will send the complete bill to your registered email address with detailed breakdown and payment options.');
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

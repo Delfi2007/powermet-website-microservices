@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerMet - Smart Meter Consumer Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .meter-info {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .meter-header {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .meter-detail {
+            text-align: center;
+            padding: 1rem;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border-radius: 10px;
+        }
+
+        .meter-detail h3 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .meter-detail p {
+            opacity: 0.9;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            opacity: 0.9;
+        }
+
+        .appliance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .appliance-card {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #3498db;
+        }
+
+        .appliance-card .icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .appliance-card .consumption {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .navigation-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn {
+            display: block;
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .alert {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .meter-header {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 1rem;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">🔌 PowerMet Consumer Portal</div>
+            <div class="user-info">
+                <span id="user-name">Loading...</span>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="meter-info">
+            <div class="meter-header">
+                <div class="meter-detail">
+                    <h3 id="meter-id">TN_SM_0001</h3>
+                    <p>Smart Meter ID</p>
+                </div>
+                <div class="meter-detail">
+                    <h3 id="meter-region">Chennai</h3>
+                    <p>Region</p>
+                </div>
+                <div class="meter-detail">
+                    <h3 id="meter-zone">Urban</h3>
+                    <p>Zone</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card">
+                <h2>📊 Energy Consumption Analytics</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="daily-consumption">0</div>
+                        <div class="stat-label">Avg Daily kWh</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="monthly-consumption">0</div>
+                        <div class="stat-label">Monthly kWh</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="daily-cost">₹0</div>
+                        <div class="stat-label">Avg Daily Cost</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="monthly-cost">₹0</div>
+                        <div class="stat-label">Monthly Cost</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="consumptionChart"></canvas>
+                </div>
+            </div>
+
+            <div class="navigation-panel">
+                <h2>🚀 Quick Actions</h2>
+                
+                <button class="nav-btn" onclick="viewBill()">
+                    💰 View Current Bill
+                </button>
+                
+                <button class="nav-btn" onclick="openPaymentCenter()">
+                    💳 Payment Center
+                </button>
+                
+                <button class="nav-btn" onclick="viewHistory()">
+                    📈 Consumption History
+                </button>
+                
+                <button class="nav-btn" onclick="viewAlerts()">
+                    🚨 Alerts & Notifications
+                </button>
+                
+                <button class="nav-btn" onclick="viewNetwork()">
+                    � 3D House Model
+                </button>
+                
+                <button class="nav-btn" onclick="viewESP32()">
+                    📡 ESP32 Live Data
+                </button>
+                
+                <button class="nav-btn" onclick="contactSupport()">
+                    📞 Contact Support
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📅 Daily Consumption Breakdown (30 Days)</h2>
+            <div class="daily-controls" style="margin-bottom: 1rem;">
+                <button class="nav-btn" onclick="showDailyChart()" style="width: auto; margin-right: 1rem;">
+                    📊 Daily Chart View
+                </button>
+                <button class="nav-btn" onclick="showDailyTable()" style="width: auto;">
+                    📋 Daily Table View
+                </button>
+            </div>
+            
+            <div id="daily-chart-container" class="chart-container" style="display: block;">
+                <canvas id="dailyChart"></canvas>
+            </div>
+            
+            <div id="daily-table-container" style="display: none; max-height: 400px; overflow-y: auto;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead style="background: #f8f9fa; position: sticky; top: 0;">
+                        <tr>
+                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: left;">Day</th>
+                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: right;">Consumption (kWh)</th>
+                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: right;">Cost (₹)</th>
+                            <th style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="daily-table-body">
+                        <!-- Daily data will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🏠 Appliance Breakdown (Average Monthly)</h2>
+            <div class="appliance-grid" id="appliance-grid">
+                <!-- Appliance data will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let meterData = null;
+        let dailyData = [];
+        let consumptionChart = null;
+        let dailyChart = null;
+
+        // Load meter data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMeterData();
+            initializeCharts();
+        });
+
+        async function loadMeterData() {
+            // Get meter data from session storage or URL parameter
+            const storedData = sessionStorage.getItem('currentMeter');
+            const urlParams = new URLSearchParams(window.location.search);
+            const meterId = urlParams.get('meterId');
+
+            if (storedData) {
+                meterData = JSON.parse(storedData);
+                await loadDailyData();
+                displayMeterData();
+            } else if (meterId) {
+                // Load from 30-day CSV dataset
+                await loadMeterFromId(meterId);
+            } else {
+                // Redirect to login if no data
+                window.location.href = 'index.html';
+            }
+        }
+
+        async function loadDailyData() {
+            if (!meterData || !meterData.SmartMeterID) return;
+            
+            try {
+                // Try to load from 30-day dataset
+                const response = await fetch('../tamilnadu_smart_meter_30days_dataset.csv');
+                const csvText = await response.text();
+                const lines = csvText.split('\n');
+                const headers = lines[0].split(',');
+                
+                dailyData = [];
+                
+                for (let i = 1; i < lines.length; i++) {
+                    if (lines[i].trim()) {
+                        const values = lines[i].split(',');
+                        const rowData = {};
+                        
+                        headers.forEach((header, index) => {
+                            rowData[header.trim()] = values[index] ? values[index].trim() : '';
+                        });
+                        
+                        // Check if this row belongs to our meter
+                        const meterNumber = parseInt(meterData.SmartMeterID.split('_')[2]);
+                        if (parseInt(rowData.SmartMeterID) === meterNumber) {
+                            dailyData.push({
+                                day: parseInt(rowData.Day),
+                                totalConsumption: parseFloat(rowData.TotalDailyConsumption_kWh),
+                                dailyCost: parseFloat(rowData.DailyCost_INR),
+                                appliances: {
+                                    Fan: parseFloat(rowData.Fan_x),
+                                    TV: parseFloat(rowData.TV_x),
+                                    Fridge: parseFloat(rowData.Fridge_x),
+                                    AC: parseFloat(rowData.AC_x),
+                                    WashingMachine: parseFloat(rowData.WashingMachine_x),
+                                    Lights: parseFloat(rowData.Lights_x)
+                                },
+                                region: rowData.Region,
+                                zone: rowData.Zone
+                            });
+                        }
+                    }
+                }
+                
+                // Sort by day
+                dailyData.sort((a, b) => a.day - b.day);
+                console.log('Loaded', dailyData.length, 'days of data for meter', meterData.SmartMeterID);
+                
+                // Update meter data with 30-day totals if we have daily data
+                if (dailyData.length > 0) {
+                    const totalMonthlyConsumption = dailyData.reduce((sum, day) => sum + day.totalConsumption, 0);
+                    const totalMonthlyCost = dailyData.reduce((sum, day) => sum + day.dailyCost, 0);
+                    const avgDailyConsumption = totalMonthlyConsumption / dailyData.length;
+                    const avgDailyCost = totalMonthlyCost / dailyData.length;
+                    
+                    meterData.DailyConsumption_kWh = avgDailyConsumption.toFixed(2);
+                    meterData.MonthlyConsumption_kWh = totalMonthlyConsumption.toFixed(2);
+                    meterData.DailyCost_INR = avgDailyCost.toFixed(2);
+                    meterData.MonthlyCost_INR = totalMonthlyCost.toFixed(2);
+                    meterData.Region = dailyData[0].region;
+                    meterData.Zone = dailyData[0].zone;
+                }
+                
+            } catch (error) {
+                console.error('Error loading 30-day data:', error);
+                // Generate sample daily data if CSV loading fails
+                generateSampleDailyData();
+            }
+        }
+
+        function generateSampleDailyData() {
+            dailyData = [];
+            const baseConsumption = parseFloat(meterData.DailyConsumption_kWh) || 15;
+            
+            for (let day = 1; day <= 30; day++) {
+                const variation = 0.7 + Math.random() * 0.6; // 70% to 130% variation
+                const dailyConsumption = baseConsumption * variation;
+                const dailyCost = dailyConsumption * 6; // ₹6 per kWh
+                
+                dailyData.push({
+                    day: day,
+                    totalConsumption: parseFloat(dailyConsumption.toFixed(2)),
+                    dailyCost: parseFloat(dailyCost.toFixed(2)),
+                    appliances: {
+                        Fan: parseFloat((Math.random() * 5).toFixed(2)),
+                        TV: parseFloat((Math.random() * 4).toFixed(2)),
+                        Fridge: parseFloat((Math.random() * 4).toFixed(2)),
+                        AC: parseFloat((Math.random() * 6).toFixed(2)),
+                        WashingMachine: parseFloat((Math.random() * 3).toFixed(2)),
+                        Lights: parseFloat((Math.random() * 2).toFixed(2))
+                    }
+                });
+            }
+            
+            // Update monthly totals
+            const totalMonthlyConsumption = dailyData.reduce((sum, day) => sum + day.totalConsumption, 0);
+            const totalMonthlyCost = dailyData.reduce((sum, day) => sum + day.dailyCost, 0);
+            
+            meterData.MonthlyConsumption_kWh = totalMonthlyConsumption.toFixed(2);
+            meterData.MonthlyCost_INR = totalMonthlyCost.toFixed(2);
+        }
+
+        async function loadMeterFromId(meterId) {
+            // Extract meter number from TN_SM_XXXX format
+            const meterNumber = parseInt(meterId.split('_')[2]);
+            
+            // Create basic meter data
+            const regions = ['Chennai', 'Coimbatore', 'Salem', 'Trichy', 'Erode', 'Madurai'];
+            const zones = ['Urban', 'Semi-Urban', 'Rural'];
+            
+            meterData = {
+                SmartMeterID: meterId,
+                Region: regions[Math.floor(Math.random() * regions.length)],
+                Zone: zones[Math.floor(Math.random() * zones.length)],
+                DailyConsumption_kWh: "15.00",
+                MonthlyConsumption_kWh: "450.00",
+                DailyCost_INR: "90.00",
+                MonthlyCost_INR: "2700.00"
+            };
+            
+            // Load daily data
+            await loadDailyData();
+            displayMeterData();
+        }
+
+        function displayMeterData() {
+            if (!meterData) return;
+
+            // Update header information
+            document.getElementById('meter-id').textContent = meterData.SmartMeterID;
+            document.getElementById('meter-region').textContent = meterData.Region;
+            document.getElementById('meter-zone').textContent = meterData.Zone;
+            document.getElementById('user-name').textContent = `Consumer - ${meterData.SmartMeterID}`;
+
+            // Update consumption stats
+            document.getElementById('daily-consumption').textContent = meterData.DailyConsumption_kWh;
+            document.getElementById('monthly-consumption').textContent = meterData.MonthlyConsumption_kWh;
+            document.getElementById('daily-cost').textContent = '₹' + meterData.DailyCost_INR;
+            document.getElementById('monthly-cost').textContent = '₹' + meterData.MonthlyCost_INR;
+
+            // Update appliance breakdown
+            updateApplianceBreakdown();
+            
+            // Update charts
+            updateConsumptionChart();
+            updateDailyChart();
+            
+            // Update daily table
+            updateDailyTable();
+        }
+
+        function updateApplianceBreakdown() {
+            const applianceGrid = document.getElementById('appliance-grid');
+            
+            if (dailyData.length > 0) {
+                // Calculate average appliance consumption from daily data
+                const avgAppliances = {
+                    Fan: (dailyData.reduce((sum, day) => sum + day.appliances.Fan, 0) / dailyData.length).toFixed(2),
+                    TV: (dailyData.reduce((sum, day) => sum + day.appliances.TV, 0) / dailyData.length).toFixed(2),
+                    Fridge: (dailyData.reduce((sum, day) => sum + day.appliances.Fridge, 0) / dailyData.length).toFixed(2),
+                    AC: (dailyData.reduce((sum, day) => sum + day.appliances.AC, 0) / dailyData.length).toFixed(2),
+                    WashingMachine: (dailyData.reduce((sum, day) => sum + day.appliances.WashingMachine, 0) / dailyData.length).toFixed(2),
+                    Lights: (dailyData.reduce((sum, day) => sum + day.appliances.Lights, 0) / dailyData.length).toFixed(2)
+                };
+                
+                const appliances = [
+                    { name: 'Fan', consumption: avgAppliances.Fan, icon: '🪭' },
+                    { name: 'TV', consumption: avgAppliances.TV, icon: '📺' },
+                    { name: 'Fridge', consumption: avgAppliances.Fridge, icon: '❄️' },
+                    { name: 'Washing Machine', consumption: avgAppliances.WashingMachine, icon: '🧽' },
+                    { name: 'AC', consumption: avgAppliances.AC, icon: '❄️' },
+                    { name: 'Lights', consumption: avgAppliances.Lights, icon: '💡' }
+                ];
+                
+                applianceGrid.innerHTML = appliances.map(appliance => `
+                    <div class="appliance-card">
+                        <div class="icon">${appliance.icon}</div>
+                        <div style="font-weight: bold; margin-bottom: 0.5rem;">${appliance.name}</div>
+                        <div class="consumption">${appliance.consumption} kWh/day</div>
+                    </div>
+                `).join('');
+            } else {
+                // Fallback to original data if available
+                const appliances = [
+                    { name: 'Fan', consumption: meterData.Fan_kWh || '2.5', icon: '🪭' },
+                    { name: 'TV', consumption: meterData.TV_kWh || '3.2', icon: '�' },
+                    { name: 'Fridge', consumption: meterData.Fridge_kWh || '4.1', icon: '❄️' },
+                    { name: 'Washing Machine', consumption: meterData.WashingMachine_kWh || '2.8', icon: '🧽' },
+                    { name: 'AC', consumption: meterData.AC_kWh || '5.5', icon: '❄️' },
+                    { name: 'Lights', consumption: meterData.Lights_kWh || '1.8', icon: '�' }
+                ];
+
+                applianceGrid.innerHTML = appliances.map(appliance => `
+                    <div class="appliance-card">
+                        <div class="icon">${appliance.icon}</div>
+                        <div style="font-weight: bold; margin-bottom: 0.5rem;">${appliance.name}</div>
+                        <div class="consumption">${appliance.consumption} kWh</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function initializeCharts() {
+            // Initialize monthly chart
+            const ctx = document.getElementById('consumptionChart').getContext('2d');
+            consumptionChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Monthly Consumption (kWh)',
+                        data: [],
+                        borderColor: '#4facfe',
+                        backgroundColor: 'rgba(79, 172, 254, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        title: { display: true, text: 'Yearly Consumption Trend' }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'kWh' }
+                        }
+                    }
+                }
+            });
+
+            // Initialize daily chart
+            const dailyCtx = document.getElementById('dailyChart').getContext('2d');
+            dailyChart = new Chart(dailyCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Daily Consumption (kWh)',
+                        data: [],
+                        backgroundColor: 'rgba(79, 172, 254, 0.6)',
+                        borderColor: '#4facfe',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        title: { display: true, text: '30-Day Daily Consumption' }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'kWh' }
+                        },
+                        x: {
+                            title: { display: true, text: 'Day' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateConsumptionChart() {
+            if (!consumptionChart || !meterData) return;
+
+            // Generate sample yearly data based on current monthly consumption
+            const baseConsumption = parseFloat(meterData.MonthlyConsumption_kWh);
+            const yearlyData = [];
+            
+            for (let i = 0; i < 12; i++) {
+                // Add seasonal variation
+                const seasonal = i >= 3 && i <= 8 ? 1.2 : 0.8; // Higher in summer months
+                const variation = 0.8 + Math.random() * 0.4; // Random variation
+                yearlyData.push((baseConsumption * seasonal * variation).toFixed(1));
+            }
+
+            consumptionChart.data.datasets[0].data = yearlyData;
+            consumptionChart.update();
+        }
+
+        function updateDailyChart() {
+            if (!dailyChart || dailyData.length === 0) return;
+
+            const labels = dailyData.map(day => `Day ${day.day}`);
+            const data = dailyData.map(day => day.totalConsumption);
+
+            dailyChart.data.labels = labels;
+            dailyChart.data.datasets[0].data = data;
+            dailyChart.update();
+        }
+
+        function updateDailyTable() {
+            const tableBody = document.getElementById('daily-table-body');
+            if (!tableBody || dailyData.length === 0) return;
+
+            tableBody.innerHTML = dailyData.map(day => `
+                <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 0.75rem; border: 1px solid #ddd;">Day ${day.day}</td>
+                    <td style="padding: 0.75rem; border: 1px solid #ddd; text-align: right;">${day.totalConsumption.toFixed(2)}</td>
+                    <td style="padding: 0.75rem; border: 1px solid #ddd; text-align: right;">₹${day.dailyCost.toFixed(2)}</td>
+                    <td style="padding: 0.75rem; border: 1px solid #ddd; text-align: center;">
+                        <button onclick="showDayDetails(${day.day})" style="background: #4facfe; color: white; border: none; padding: 0.25rem 0.5rem; border-radius: 3px; cursor: pointer;">
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function showDailyChart() {
+            document.getElementById('daily-chart-container').style.display = 'block';
+            document.getElementById('daily-table-container').style.display = 'none';
+        }
+
+        function showDailyTable() {
+            document.getElementById('daily-chart-container').style.display = 'none';
+            document.getElementById('daily-table-container').style.display = 'block';
+        }
+
+        function showDayDetails(day) {
+            // Store daily data in session storage for the details page
+            sessionStorage.setItem('dailyData', JSON.stringify(dailyData));
+            
+            // Navigate to daily details page
+            window.location.href = `daily-details.html?day=${day}`;
+        }
+
+        // Navigation functions
+        function viewBill() {
+            // Store daily data for the bill page
+            sessionStorage.setItem('dailyData', JSON.stringify(dailyData));
+            
+            // Navigate to detailed bill page
+            window.location.href = 'view-current-bill.html';
+        }
+
+        function viewHistory() {
+            // Store daily data for the history page
+            sessionStorage.setItem('dailyData', JSON.stringify(dailyData));
+            
+            // Navigate to consumption history page
+            window.location.href = 'consumption-history.html';
+        }
+        
+        function openPaymentCenter() {
+            // Store daily data for payment page access
+            sessionStorage.setItem('dailyData', JSON.stringify(dailyData));
+            
+            // Open dedicated payment center
+            window.location.href = 'payment-center.html';
+        }
+
+        function viewAlerts() {
+            // Store daily data for the alerts page
+            sessionStorage.setItem('dailyData', JSON.stringify(dailyData));
+            
+            // Navigate to alerts and notifications page
+            window.location.href = 'alerts-notifications.html';
+        }
+
+        function viewNetwork() {
+            // Store daily data for the 3D house model page
+            sessionStorage.setItem('dailyData', JSON.stringify(dailyData));
+            
+            // Navigate to 3D house model page
+            window.location.href = '3d-house-model.html';
+        }
+
+        function viewESP32() {
+            window.open('esp32-live-data.html', '_blank');
+        }
+
+        function contactSupport() {
+            alert('Contact Support:\\n\\nPhone: 1800-123-4567\\nEmail: support@powermet.gov.in\\nWebsite: www.powermet.gov.in\\n\\nAvailable 24/7 for technical support');
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

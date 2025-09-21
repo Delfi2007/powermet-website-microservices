@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerMet - Daily Details & Payment</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-header {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        .consumption-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            opacity: 0.9;
+        }
+
+        .appliance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+        }
+
+        .appliance-card {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #3498db;
+        }
+
+        .appliance-card .icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .appliance-card .consumption {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .payment-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .payment-option {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 1.1rem;
+        }
+
+        .payment-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 172, 254, 0.4);
+        }
+
+        .payment-amount {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 0.5rem 0;
+        }
+
+        .payment-form {
+            background: #f8f9fa;
+            padding: 2rem;
+            border-radius: 15px;
+            margin-top: 2rem;
+            display: none;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+
+        .payment-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .payment-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+        }
+
+        .transaction-history {
+            margin-top: 2rem;
+        }
+
+        .transaction-item {
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .transaction-success {
+            border-left: 4px solid #27ae60;
+        }
+
+        .transaction-status {
+            background: #27ae60;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.9rem;
+        }
+
+        .alert {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .alert.success {
+            display: block;
+        }
+
+        .remaining-bill {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .payment-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .consumption-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">🔌 PowerMet - Daily Details & Payment</div>
+            <div class="nav-buttons">
+                <a href="consumer-dashboard.html" class="nav-btn">← Back to Dashboard</a>
+                <button class="nav-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="page-header">
+            <h1 id="page-title">Daily Consumption Details</h1>
+            <p id="page-subtitle">View detailed consumption and make payments</p>
+        </div>
+
+        <div class="details-grid">
+            <div class="card">
+                <h2>📊 Consumption Summary</h2>
+                
+                <div class="consumption-stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="daily-consumption">0.00</div>
+                        <div class="stat-label">Daily Consumption (kWh)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="daily-cost">₹0.00</div>
+                        <div class="stat-label">Daily Cost</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 1rem;">🏠 Appliance Breakdown</h3>
+                <div class="appliance-grid" id="appliance-breakdown">
+                    <!-- Appliance data will be loaded here -->
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>💰 Payment Options</h2>
+                
+                <div class="remaining-bill" id="remaining-bill">
+                    <h3>Remaining Monthly Bill</h3>
+                    <div style="font-size: 1.5rem; font-weight: bold;" id="remaining-amount">₹0.00</div>
+                </div>
+
+                <div class="payment-section">
+                    <button class="payment-option" onclick="selectPayment('daily')">
+                        <div>📅 Pay Daily Bill</div>
+                        <div class="payment-amount" id="daily-payment">₹0.00</div>
+                        <div>Pay for this day only</div>
+                    </button>
+                    
+                    <button class="payment-option" onclick="selectPayment('monthly')">
+                        <div>📊 Pay Monthly Bill</div>
+                        <div class="payment-amount" id="monthly-payment">₹0.00</div>
+                        <div>Pay entire remaining amount</div>
+                    </button>
+                </div>
+
+                <div class="payment-form" id="payment-form">
+                    <div class="alert" id="payment-alert"></div>
+                    
+                    <h3 id="payment-title">Payment Details</h3>
+                    
+                    <div class="form-group">
+                        <label for="payment-method">Payment Method</label>
+                        <select id="payment-method">
+                            <option value="upi">UPI Payment</option>
+                            <option value="card">Credit/Debit Card</option>
+                            <option value="netbanking">Net Banking</option>
+                            <option value="wallet">Digital Wallet</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="amount">Amount (₹)</label>
+                        <input type="number" id="amount" readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="customer-name">Customer Name</label>
+                        <input type="text" id="customer-name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="tel" id="phone" required>
+                    </div>
+
+                    <button class="payment-btn" onclick="processPayment()">
+                        🚀 Process Payment
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📋 Transaction History</h2>
+            <div id="transaction-history">
+                <p style="text-align: center; color: #7f8c8d;">No transactions yet. Make your first payment above!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentDay = null;
+        let meterData = null;
+        let dailyData = [];
+        let selectedPaymentType = null;
+        let transactions = [];
+        let totalPaidAmount = 0;
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPageData();
+            loadTransactionHistory();
+        });
+
+        function loadPageData() {
+            // Get data from URL parameters and session storage
+            const urlParams = new URLSearchParams(window.location.search);
+            currentDay = parseInt(urlParams.get('day'));
+            const autoPayment = urlParams.get('payment');
+            
+            const storedMeterData = sessionStorage.getItem('currentMeter');
+            const storedDailyData = sessionStorage.getItem('dailyData');
+            
+            if (storedMeterData) {
+                meterData = JSON.parse(storedMeterData);
+            }
+            
+            if (storedDailyData) {
+                dailyData = JSON.parse(storedDailyData);
+            }
+            
+            if (currentDay && dailyData.length > 0) {
+                displayDayDetails();
+                
+                // Auto-open payment if requested
+                if (autoPayment === 'monthly') {
+                    setTimeout(() => selectPayment('monthly'), 1000);
+                }
+            } else {
+                // Redirect back if no valid day data
+                window.location.href = 'consumer-dashboard.html';
+            }
+        }
+
+        function displayDayDetails() {
+            const dayData = dailyData.find(d => d.day === currentDay);
+            if (!dayData) return;
+
+            // Update page header
+            document.getElementById('page-title').textContent = `Day ${currentDay} - Consumption Details`;
+            document.getElementById('page-subtitle').textContent = `${meterData.SmartMeterID} | ${meterData.Region}, ${meterData.Zone}`;
+
+            // Update consumption stats
+            document.getElementById('daily-consumption').textContent = dayData.totalConsumption.toFixed(2);
+            document.getElementById('daily-cost').textContent = '₹' + dayData.dailyCost.toFixed(2);
+
+            // Update payment amounts
+            document.getElementById('daily-payment').textContent = '₹' + dayData.dailyCost.toFixed(2);
+            
+            const monthlyTotal = parseFloat(meterData.MonthlyCost_INR);
+            const remainingAmount = monthlyTotal - totalPaidAmount;
+            document.getElementById('monthly-payment').textContent = '₹' + remainingAmount.toFixed(2);
+            document.getElementById('remaining-amount').textContent = '₹' + remainingAmount.toFixed(2);
+
+            // Update appliance breakdown
+            updateApplianceBreakdown(dayData);
+        }
+
+        function updateApplianceBreakdown(dayData) {
+            const applianceContainer = document.getElementById('appliance-breakdown');
+            const appliances = [
+                { name: 'Fan', consumption: dayData.appliances.Fan, icon: '🪭' },
+                { name: 'TV', consumption: dayData.appliances.TV, icon: '📺' },
+                { name: 'Fridge', consumption: dayData.appliances.Fridge, icon: '❄️' },
+                { name: 'AC', consumption: dayData.appliances.AC, icon: '❄️' },
+                { name: 'Washing Machine', consumption: dayData.appliances.WashingMachine, icon: '🧽' },
+                { name: 'Lights', consumption: dayData.appliances.Lights, icon: '💡' }
+            ];
+
+            applianceContainer.innerHTML = appliances.map(appliance => `
+                <div class="appliance-card">
+                    <div class="icon">${appliance.icon}</div>
+                    <div style="font-weight: bold; margin-bottom: 0.5rem; font-size: 0.9rem;">${appliance.name}</div>
+                    <div class="consumption">${appliance.consumption.toFixed(2)} kWh</div>
+                </div>
+            `).join('');
+        }
+
+        function selectPayment(type) {
+            selectedPaymentType = type;
+            const paymentForm = document.getElementById('payment-form');
+            const paymentTitle = document.getElementById('payment-title');
+            const amountInput = document.getElementById('amount');
+            
+            paymentForm.style.display = 'block';
+            
+            if (type === 'daily') {
+                const dayData = dailyData.find(d => d.day === currentDay);
+                paymentTitle.textContent = `Pay Daily Bill - Day ${currentDay}`;
+                amountInput.value = dayData.dailyCost.toFixed(2);
+            } else {
+                const monthlyTotal = parseFloat(meterData.MonthlyCost_INR);
+                const remainingAmount = monthlyTotal - totalPaidAmount;
+                paymentTitle.textContent = 'Pay Monthly Bill - Full Amount';
+                amountInput.value = remainingAmount.toFixed(2);
+            }
+            
+            // Scroll to payment form
+            paymentForm.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function processPayment() {
+            const paymentMethod = document.getElementById('payment-method').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const customerName = document.getElementById('customer-name').value;
+            const phone = document.getElementById('phone').value;
+            
+            if (!customerName || !phone) {
+                alert('Please fill in all required fields');
+                return;
+            }
+            
+            // Simulate payment processing
+            const transactionId = 'TXN' + Date.now();
+            const timestamp = new Date().toLocaleString();
+            
+            const transaction = {
+                id: transactionId,
+                type: selectedPaymentType,
+                amount: amount,
+                method: paymentMethod,
+                customerName: customerName,
+                phone: phone,
+                timestamp: timestamp,
+                status: 'Success',
+                day: selectedPaymentType === 'daily' ? currentDay : null
+            };
+            
+            // Add to transactions
+            transactions.unshift(transaction);
+            totalPaidAmount += amount;
+            
+            // Save to localStorage
+            localStorage.setItem('powermet_transactions', JSON.stringify(transactions));
+            localStorage.setItem('powermet_paid_amount', totalPaidAmount.toString());
+            
+            // Show success message
+            showPaymentSuccess(transaction);
+            
+            // Update remaining bill
+            updateRemainingBill();
+            
+            // Reset form
+            document.getElementById('payment-form').style.display = 'none';
+            document.getElementById('customer-name').value = '';
+            document.getElementById('phone').value = '';
+        }
+
+        function showPaymentSuccess(transaction) {
+            const alert = document.getElementById('payment-alert');
+            alert.className = 'alert success';
+            alert.innerHTML = `
+                <strong>Payment Successful! 🎉</strong><br>
+                Transaction ID: ${transaction.id}<br>
+                Amount: ₹${transaction.amount.toFixed(2)}<br>
+                Method: ${transaction.method.toUpperCase()}
+            `;
+            
+            // Update transaction history
+            updateTransactionHistory();
+            
+            // Auto-hide alert after 5 seconds
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 5000);
+        }
+
+        function updateRemainingBill() {
+            const monthlyTotal = parseFloat(meterData.MonthlyCost_INR);
+            const remainingAmount = monthlyTotal - totalPaidAmount;
+            document.getElementById('remaining-amount').textContent = '₹' + remainingAmount.toFixed(2);
+            document.getElementById('monthly-payment').textContent = '₹' + remainingAmount.toFixed(2);
+            
+            if (remainingAmount <= 0) {
+                document.getElementById('remaining-bill').innerHTML = `
+                    <h3>✅ Monthly Bill Fully Paid!</h3>
+                    <div style="font-size: 1.5rem; font-weight: bold;">₹0.00</div>
+                `;
+                document.getElementById('remaining-bill').style.background = 'linear-gradient(135deg, #27ae60 0%, #2ecc71 100%)';
+            }
+        }
+
+        function loadTransactionHistory() {
+            const storedTransactions = localStorage.getItem('powermet_transactions');
+            const storedPaidAmount = localStorage.getItem('powermet_paid_amount');
+            
+            if (storedTransactions) {
+                transactions = JSON.parse(storedTransactions);
+            }
+            
+            if (storedPaidAmount) {
+                totalPaidAmount = parseFloat(storedPaidAmount);
+            }
+            
+            updateTransactionHistory();
+        }
+
+        function updateTransactionHistory() {
+            const historyContainer = document.getElementById('transaction-history');
+            
+            if (transactions.length === 0) {
+                historyContainer.innerHTML = '<p style="text-align: center; color: #7f8c8d;">No transactions yet. Make your first payment above!</p>';
+                return;
+            }
+            
+            historyContainer.innerHTML = transactions.map(transaction => `
+                <div class="transaction-item transaction-success">
+                    <div>
+                        <strong>${transaction.type === 'daily' ? `Day ${transaction.day} Payment` : 'Monthly Payment'}</strong><br>
+                        <small>ID: ${transaction.id} | ${transaction.timestamp}</small><br>
+                        <small>Method: ${transaction.method.toUpperCase()} | Customer: ${transaction.customerName}</small>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 1.2rem; font-weight: bold;">₹${transaction.amount.toFixed(2)}</div>
+                        <div class="transaction-status">${transaction.status}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            localStorage.removeItem('powermet_transactions');
+            localStorage.removeItem('powermet_paid_amount');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

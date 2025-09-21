@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerMet - Payment Center</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-header {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .billing-overview {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .bill-card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .bill-amount {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+
+        .total-bill {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .paid-bill {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+        }
+
+        .remaining-bill {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+        }
+
+        .payment-options {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .payment-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .payment-option {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 1.1rem;
+        }
+
+        .payment-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 172, 254, 0.4);
+        }
+
+        .daily-payments {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .daily-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .day-card {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .day-card:hover {
+            background: #e9ecef;
+            border-color: #4facfe;
+        }
+
+        .day-card.paid {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+        }
+
+        .day-number {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .day-amount {
+            font-size: 0.9rem;
+        }
+
+        .transaction-history {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .transaction-item {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #27ae60;
+        }
+
+        .transaction-status {
+            background: #27ae60;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .billing-overview {
+                grid-template-columns: 1fr;
+            }
+            
+            .payment-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">💳 PowerMet Payment Center</div>
+            <div class="nav-buttons">
+                <a href="consumer-dashboard.html" class="nav-btn">← Back to Dashboard</a>
+                <button class="nav-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Payment Center</h1>
+            <p id="meter-info">Manage your electricity bill payments</p>
+        </div>
+
+        <div class="billing-overview">
+            <div class="bill-card total-bill">
+                <h3>📊 Total Monthly Bill</h3>
+                <div class="bill-amount" id="total-amount">₹0.00</div>
+                <p>Complete monthly charges</p>
+            </div>
+            
+            <div class="bill-card paid-bill">
+                <h3>✅ Amount Paid</h3>
+                <div class="bill-amount" id="paid-amount">₹0.00</div>
+                <p>Successfully paid</p>
+            </div>
+            
+            <div class="bill-card remaining-bill">
+                <h3>⚠️ Amount Due</h3>
+                <div class="bill-amount" id="due-amount">₹0.00</div>
+                <p>Pending payment</p>
+            </div>
+        </div>
+
+        <div class="payment-options">
+            <h2>💰 Quick Payment Options</h2>
+            
+            <div class="payment-grid">
+                <button class="payment-option" onclick="payFullBill()">
+                    <div>💸 Pay Full Amount</div>
+                    <div style="font-size: 1.5rem; margin: 0.5rem 0;" id="full-payment-amount">₹0.00</div>
+                    <div>Clear all pending dues</div>
+                </button>
+                
+                <button class="payment-option" onclick="payPartialBill()">
+                    <div>💵 Pay Custom Amount</div>
+                    <div style="font-size: 1.5rem; margin: 0.5rem 0;">Custom</div>
+                    <div>Pay any amount you choose</div>
+                </button>
+            </div>
+        </div>
+
+        <div class="daily-payments">
+            <h2>📅 Pay by Daily Bills</h2>
+            <p>Click on any day to pay individual daily charges</p>
+            
+            <div class="daily-grid" id="daily-grid">
+                <!-- Daily payment options will be loaded here -->
+            </div>
+        </div>
+
+        <div class="transaction-history">
+            <h2>📋 Recent Transactions</h2>
+            <div id="transaction-list">
+                <p style="text-align: center; color: #7f8c8d;">No transactions yet. Make your first payment above!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal (hidden by default) -->
+    <div id="payment-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 2rem; border-radius: 15px; width: 90%; max-width: 500px;">
+            <h3 id="modal-title">Payment Details</h3>
+            
+            <div style="margin: 1rem 0;">
+                <label>Payment Method:</label>
+                <select id="payment-method" style="width: 100%; padding: 0.5rem; margin-top: 0.5rem;">
+                    <option value="upi">UPI Payment</option>
+                    <option value="card">Credit/Debit Card</option>
+                    <option value="netbanking">Net Banking</option>
+                    <option value="wallet">Digital Wallet</option>
+                </select>
+            </div>
+
+            <div style="margin: 1rem 0;">
+                <label>Amount (₹):</label>
+                <input type="number" id="payment-amount" style="width: 100%; padding: 0.5rem; margin-top: 0.5rem;" readonly>
+            </div>
+
+            <div style="margin: 1rem 0;">
+                <label>Customer Name:</label>
+                <input type="text" id="customer-name" style="width: 100%; padding: 0.5rem; margin-top: 0.5rem;" required>
+            </div>
+
+            <div style="margin: 1rem 0;">
+                <label>Phone Number:</label>
+                <input type="tel" id="customer-phone" style="width: 100%; padding: 0.5rem; margin-top: 0.5rem;" required>
+            </div>
+
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button onclick="closePaymentModal()" style="flex: 1; padding: 1rem; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer;">Cancel</button>
+                <button onclick="processPayment()" style="flex: 1; padding: 1rem; background: #27ae60; color: white; border: none; border-radius: 5px; cursor: pointer;">Pay Now</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let meterData = null;
+        let dailyData = [];
+        let transactions = [];
+        let totalPaidAmount = 0;
+        let selectedPaymentAmount = 0;
+        let selectedPaymentType = '';
+        let selectedDay = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            loadTransactionHistory();
+            updateDisplay();
+        });
+
+        function loadData() {
+            const storedMeterData = sessionStorage.getItem('currentMeter');
+            const storedDailyData = sessionStorage.getItem('dailyData');
+            
+            if (storedMeterData) {
+                meterData = JSON.parse(storedMeterData);
+                document.getElementById('meter-info').textContent = `${meterData.SmartMeterID} | ${meterData.Region}, ${meterData.Zone}`;
+            }
+            
+            if (storedDailyData) {
+                dailyData = JSON.parse(storedDailyData);
+            }
+        }
+
+        function loadTransactionHistory() {
+            const storedTransactions = localStorage.getItem('powermet_transactions');
+            const storedPaidAmount = localStorage.getItem('powermet_paid_amount');
+            
+            if (storedTransactions) {
+                transactions = JSON.parse(storedTransactions);
+            }
+            
+            if (storedPaidAmount) {
+                totalPaidAmount = parseFloat(storedPaidAmount);
+            }
+        }
+
+        function updateDisplay() {
+            if (!meterData) return;
+
+            const totalAmount = parseFloat(meterData.MonthlyCost_INR);
+            const dueAmount = totalAmount - totalPaidAmount;
+
+            document.getElementById('total-amount').textContent = '₹' + totalAmount.toFixed(2);
+            document.getElementById('paid-amount').textContent = '₹' + totalPaidAmount.toFixed(2);
+            document.getElementById('due-amount').textContent = '₹' + dueAmount.toFixed(2);
+            document.getElementById('full-payment-amount').textContent = '₹' + dueAmount.toFixed(2);
+
+            updateDailyGrid();
+            updateTransactionList();
+        }
+
+        function updateDailyGrid() {
+            if (dailyData.length === 0) return;
+
+            const dailyGrid = document.getElementById('daily-grid');
+            const paidDays = new Set(transactions.filter(t => t.type === 'daily' && t.day).map(t => t.day));
+
+            dailyGrid.innerHTML = dailyData.map(day => `
+                <div class="day-card ${paidDays.has(day.day) ? 'paid' : ''}" onclick="payDailyBill(${day.day}, ${day.dailyCost})">
+                    <div class="day-number">Day ${day.day}</div>
+                    <div class="day-amount">₹${day.dailyCost.toFixed(2)}</div>
+                    ${paidDays.has(day.day) ? '<div style="font-size: 0.8rem;">✅ Paid</div>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function updateTransactionList() {
+            const transactionList = document.getElementById('transaction-list');
+            
+            if (transactions.length === 0) {
+                transactionList.innerHTML = '<p style="text-align: center; color: #7f8c8d;">No transactions yet. Make your first payment above!</p>';
+                return;
+            }
+
+            transactionList.innerHTML = transactions.slice(0, 10).map(transaction => `
+                <div class="transaction-item">
+                    <div>
+                        <strong>${transaction.type === 'daily' ? `Day ${transaction.day} Payment` : transaction.type === 'full' ? 'Full Bill Payment' : 'Partial Payment'}</strong><br>
+                        <small>ID: ${transaction.id} | ${transaction.timestamp}</small><br>
+                        <small>Method: ${transaction.method.toUpperCase()}</small>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 1.2rem; font-weight: bold;">₹${transaction.amount.toFixed(2)}</div>
+                        <div class="transaction-status">${transaction.status}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function payFullBill() {
+            const dueAmount = parseFloat(meterData.MonthlyCost_INR) - totalPaidAmount;
+            if (dueAmount <= 0) {
+                alert('✅ Your bill is already fully paid!');
+                return;
+            }
+            
+            selectedPaymentAmount = dueAmount;
+            selectedPaymentType = 'full';
+            selectedDay = null;
+            
+            document.getElementById('modal-title').textContent = 'Pay Full Monthly Bill';
+            document.getElementById('payment-amount').value = dueAmount.toFixed(2);
+            document.getElementById('payment-modal').style.display = 'block';
+        }
+
+        function payPartialBill() {
+            const dueAmount = parseFloat(meterData.MonthlyCost_INR) - totalPaidAmount;
+            if (dueAmount <= 0) {
+                alert('✅ Your bill is already fully paid!');
+                return;
+            }
+            
+            const amount = prompt('Enter amount to pay (₹):', '');
+            if (!amount || isNaN(amount) || parseFloat(amount) <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+            
+            const paymentAmount = parseFloat(amount);
+            if (paymentAmount > dueAmount) {
+                alert('Amount cannot exceed due amount of ₹' + dueAmount.toFixed(2));
+                return;
+            }
+            
+            selectedPaymentAmount = paymentAmount;
+            selectedPaymentType = 'partial';
+            selectedDay = null;
+            
+            document.getElementById('modal-title').textContent = 'Pay Custom Amount';
+            document.getElementById('payment-amount').value = paymentAmount.toFixed(2);
+            document.getElementById('payment-modal').style.display = 'block';
+        }
+
+        function payDailyBill(day, amount) {
+            const paidDays = new Set(transactions.filter(t => t.type === 'daily' && t.day).map(t => t.day));
+            
+            if (paidDays.has(day)) {
+                alert('✅ This day has already been paid!');
+                return;
+            }
+            
+            selectedPaymentAmount = amount;
+            selectedPaymentType = 'daily';
+            selectedDay = day;
+            
+            document.getElementById('modal-title').textContent = `Pay Day ${day} Bill`;
+            document.getElementById('payment-amount').value = amount.toFixed(2);
+            document.getElementById('payment-modal').style.display = 'block';
+        }
+
+        function processPayment() {
+            const paymentMethod = document.getElementById('payment-method').value;
+            const customerName = document.getElementById('customer-name').value;
+            const phone = document.getElementById('customer-phone').value;
+            
+            if (!customerName || !phone) {
+                alert('Please fill in all required fields');
+                return;
+            }
+            
+            const transactionId = 'TXN' + Date.now();
+            const timestamp = new Date().toLocaleString();
+            
+            const transaction = {
+                id: transactionId,
+                type: selectedPaymentType,
+                amount: selectedPaymentAmount,
+                method: paymentMethod,
+                customerName: customerName,
+                phone: phone,
+                timestamp: timestamp,
+                status: 'Success',
+                day: selectedDay
+            };
+            
+            transactions.unshift(transaction);
+            totalPaidAmount += selectedPaymentAmount;
+            
+            localStorage.setItem('powermet_transactions', JSON.stringify(transactions));
+            localStorage.setItem('powermet_paid_amount', totalPaidAmount.toString());
+            
+            closePaymentModal();
+            updateDisplay();
+            
+            alert(`🎉 Payment Successful!\n\nTransaction ID: ${transactionId}\nAmount: ₹${selectedPaymentAmount.toFixed(2)}\nMethod: ${paymentMethod.toUpperCase()}`);
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').style.display = 'none';
+            document.getElementById('customer-name').value = '';
+            document.getElementById('customer-phone').value = '';
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

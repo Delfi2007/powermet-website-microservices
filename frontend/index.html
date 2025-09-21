@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerMet Smart Grid - Unified Login</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .login-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 600px;
+        }
+        
+        .login-left {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 60px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        
+        .login-left h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+        
+        .login-left p {
+            font-size: 1.2em;
+            opacity: 0.9;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        
+        .feature-list {
+            list-style: none;
+            text-align: left;
+        }
+        
+        .feature-list li {
+            margin: 15px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+        
+        .feature-list li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .login-right {
+            padding: 60px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .login-right h2 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .login-subtitle {
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #4facfe;
+            background: white;
+            box-shadow: 0 0 15px rgba(79, 172, 254, 0.2);
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 172, 254, 0.3);
+        }
+        
+        .login-btn:active {
+            transform: translateY(0);
+        }
+        
+        .error-message {
+            color: #e74c3c;
+            background: #fdf2f2;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #e74c3c;
+            display: none;
+        }
+        
+        .success-message {
+            color: #27ae60;
+            background: #f0f8f0;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #27ae60;
+            display: none;
+        }
+        
+        .login-help {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .login-help h4 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .login-help ul {
+            list-style: none;
+            color: #7f8c8d;
+        }
+        
+        .login-help li {
+            margin: 8px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .login-help li::before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #3498db;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 768px) {
+            .login-container {
+                grid-template-columns: 1fr;
+                max-width: 500px;
+            }
+            
+            .login-left {
+                padding: 40px 30px;
+            }
+            
+            .login-right {
+                padding: 40px 30px;
+            }
+            
+            .login-left h1 {
+                font-size: 2em;
+            }
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            color: #7f8c8d;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-left">
+            <h1>🔌 PowerMet</h1>
+            <p>Smart Grid Management System for Tamil Nadu</p>
+            
+            <ul class="feature-list">
+                <li>Real-time Smart Meter Monitoring</li>
+                <li>3D Network Visualization</li>
+                <li>ESP32 Live Data Streaming</li>
+                <li>DISCOM Control Center</li>
+                <li>Consumer Energy Analytics</li>
+                <li>Tamper Detection & Alerts</li>
+            </ul>
+        </div>
+        
+        <div class="login-right">
+            <h2>Welcome Back</h2>
+            <p class="login-subtitle">Access your smart grid dashboard</p>
+            
+            <div class="error-message" id="error-message"></div>
+            <div class="success-message" id="success-message"></div>
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Authenticating...</p>
+            </div>
+            
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Username / Smart Meter ID / Email</label>
+                    <input type="text" id="username" name="username" placeholder="Enter your credentials" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                </div>
+                
+                <button type="submit" class="login-btn">
+                    🚀 Sign In to Smart Grid
+                </button>
+            </form>
+            
+            <div class="login-help">
+                <h4>Login Options:</h4>
+                <ul>
+                    <li><strong>Smart Meter Access:</strong> Use meter ID (TN_SM_0001 to TN_SM_1000)</li>
+                    <li><strong>ESP32 Live Data:</strong> Use TN_MS_ESP32 as meter ID</li>
+                    <li><strong>DISCOM Control:</strong> Use any email address</li>
+                    <li><strong>Password:</strong> Any password works for demo</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Smart meter dataset (first 1000 entries) - will be loaded from CSV
+        let meterDatabase = {};
+        
+        // Load meter data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMeterData();
+        });
+        
+        // Load Tamil Nadu smart meter dataset
+        async function loadMeterData() {
+            // Always use sample data for demo purposes to avoid CORS issues
+            loadSampleMeterData();
+            console.log('Loaded sample meter data for demo purposes');
+        }
+        
+        function loadSampleMeterData() {
+            // Generate sample data for first 1000 meters
+            const regions = ['Chennai', 'Coimbatore', 'Salem', 'Trichy', 'Erode', 'Madurai'];
+            const zones = ['Urban', 'Semi-Urban', 'Rural'];
+            
+            for (let i = 1; i <= 1000; i++) {
+                const meterId = `TN_SM_${i.toString().padStart(4, '0')}`;
+                const region = regions[Math.floor(Math.random() * regions.length)];
+                const zone = zones[Math.floor(Math.random() * zones.length)];
+                const dailyConsumption = (10 + Math.random() * 20).toFixed(2);
+                const monthlyConsumption = (parseFloat(dailyConsumption) * 30).toFixed(2);
+                const dailyCost = (parseFloat(dailyConsumption) * 6).toFixed(2);
+                const monthlyCost = (parseFloat(monthlyConsumption) * 6).toFixed(2);
+                
+                meterDatabase[meterId] = {
+                    SmartMeterID: meterId,
+                    Region: region,
+                    Zone: zone,
+                    DailyConsumption_kWh: dailyConsumption,
+                    MonthlyConsumption_kWh: monthlyConsumption,
+                    DailyCost_INR: dailyCost,
+                    MonthlyCost_INR: monthlyCost,
+                    Fan_kWh: (Math.random() * 5).toFixed(2),
+                    TV_kWh: (Math.random() * 5).toFixed(2),
+                    Fridge_kWh: (Math.random() * 5).toFixed(2),
+                    WashingMachine_kWh: (Math.random() * 5).toFixed(2),
+                    AC_kWh: (Math.random() * 5).toFixed(2),
+                    Heater_kWh: (Math.random() * 5).toFixed(2),
+                    Lights_kWh: (Math.random() * 5).toFixed(2),
+                    Computer_kWh: (Math.random() * 5).toFixed(2)
+                };
+            }
+        }
+        
+        // Handle form submission
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            
+            // Clear previous messages
+            hideMessages();
+            
+            // Basic validation
+            if (!username || !password) {
+                showError('Please enter both username and password.');
+                return;
+            }
+            
+            // Show loading
+            showLoading();
+            
+            // Simulate authentication delay
+            setTimeout(() => {
+                authenticateUser(username, password);
+            }, 1500);
+        });
+        
+        function authenticateUser(username, password) {
+            hideLoading();
+            
+            // Determine login type and redirect accordingly
+            if (username === 'TN_MS_ESP32') {
+                // ESP32 Live Data Access
+                showSuccess('ESP32 Live Data Access Granted!');
+                setTimeout(() => {
+                    window.location.href = 'esp32-live-data.html';
+                }, 1000);
+                
+            } else if (username.match(/^TN_SM_\d{4}$/)) {
+                // Smart Meter ID format (TN_SM_0001 to TN_SM_1000)
+                // Always allow access for demo - create meter data if not exists
+                let meterData = meterDatabase[username];
+                if (!meterData) {
+                    // Generate meter data for any valid TN_SM_XXXX format
+                    const meterNumber = parseInt(username.split('_')[2]);
+                    if (meterNumber >= 1 && meterNumber <= 1000) {
+                        const regions = ['Chennai', 'Coimbatore', 'Salem', 'Trichy', 'Erode', 'Madurai'];
+                        const zones = ['Urban', 'Semi-Urban', 'Rural'];
+                        
+                        const region = regions[Math.floor(Math.random() * regions.length)];
+                        const zone = zones[Math.floor(Math.random() * zones.length)];
+                        const dailyConsumption = (10 + Math.random() * 20).toFixed(2);
+                        const monthlyConsumption = (parseFloat(dailyConsumption) * 30).toFixed(2);
+                        const dailyCost = (parseFloat(dailyConsumption) * 6).toFixed(2);
+                        const monthlyCost = (parseFloat(monthlyConsumption) * 6).toFixed(2);
+                        
+                        meterData = {
+                            SmartMeterID: username,
+                            Region: region,
+                            Zone: zone,
+                            DailyConsumption_kWh: dailyConsumption,
+                            MonthlyConsumption_kWh: monthlyConsumption,
+                            DailyCost_INR: dailyCost,
+                            MonthlyCost_INR: monthlyCost,
+                            Fan_kWh: (Math.random() * 5).toFixed(2),
+                            TV_kWh: (Math.random() * 5).toFixed(2),
+                            Fridge_kWh: (Math.random() * 5).toFixed(2),
+                            WashingMachine_kWh: (Math.random() * 5).toFixed(2),
+                            AC_kWh: (Math.random() * 5).toFixed(2),
+                            Heater_kWh: (Math.random() * 5).toFixed(2),
+                            Lights_kWh: (Math.random() * 5).toFixed(2),
+                            Computer_kWh: (Math.random() * 5).toFixed(2)
+                        };
+                        meterDatabase[username] = meterData;
+                    }
+                }
+                
+                if (meterData) {
+                    // Store meter data in session storage for the dashboard
+                    sessionStorage.setItem('currentMeter', JSON.stringify(meterData));
+                    showSuccess('Smart Meter Access Granted!');
+                    setTimeout(() => {
+                        window.location.href = 'consumer-dashboard.html?meterId=' + username;
+                    }, 1000);
+                } else {
+                    showError('Invalid Smart Meter ID. Use format TN_SM_0001 to TN_SM_1000.');
+                }
+                
+            } else if (username.includes('@') || username.toLowerCase().includes('discom') || username.toLowerCase().includes('admin')) {
+                // Email format or DISCOM keywords - redirect to DISCOM Control Center
+                showSuccess('DISCOM Access Granted!');
+                setTimeout(() => {
+                    window.location.href = 'discom-control-center.html';
+                }, 1000);
+                
+            } else {
+                // Invalid format
+                showError('Invalid login format. Use: Smart Meter ID (TN_SM_XXXX), ESP32 ID (TN_MS_ESP32), or Email for DISCOM access.');
+            }
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+        
+        function showSuccess(message) {
+            const successDiv = document.getElementById('success-message');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+        }
+        
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+        
+        function hideMessages() {
+            document.getElementById('error-message').style.display = 'none';
+            document.getElementById('success-message').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

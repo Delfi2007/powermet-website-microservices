@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerMet - 3D House Model</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            margin-left: 1rem;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            min-height: calc(100vh - 100px);
+        }
+
+        .house-viewer {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .viewer-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .view-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .view-btn {
+            padding: 0.75rem 1.5rem;
+            border: 2px solid #4facfe;
+            background: white;
+            color: #4facfe;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .view-btn.active {
+            background: #4facfe;
+            color: white;
+        }
+
+        .view-btn:hover {
+            background: #4facfe;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .house-container {
+            width: 100%;
+            height: 600px;
+            border: 3px solid #e9ecef;
+            border-radius: 15px;
+            position: relative;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            overflow: hidden;
+        }
+
+        .house-3d {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1000px;
+        }
+
+        .house-structure {
+            position: relative;
+            width: 400px;
+            height: 300px;
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+        }
+
+        .floor {
+            position: absolute;
+            border: 2px solid #333;
+            background: rgba(255,255,255,0.9);
+            border-radius: 10px;
+        }
+
+        .ground-floor {
+            width: 400px;
+            height: 200px;
+            bottom: 0;
+            left: 0;
+            background: linear-gradient(135deg, #fff 0%, #f0f8ff 100%);
+        }
+
+        .first-floor {
+            width: 300px;
+            height: 150px;
+            bottom: 200px;
+            left: 50px;
+            background: linear-gradient(135deg, #f0f8ff 0%, #e6f3ff 100%);
+        }
+
+        .roof {
+            width: 0;
+            height: 0;
+            border-left: 200px solid transparent;
+            border-right: 200px solid transparent;
+            border-bottom: 80px solid #8b4513;
+            position: absolute;
+            top: -80px;
+            left: 0;
+        }
+
+        .room {
+            position: absolute;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-align: center;
+            background: rgba(255,255,255,0.8);
+        }
+
+        .room:hover {
+            transform: scale(1.05);
+            z-index: 10;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .room.active {
+            border: 3px solid #4facfe;
+            background: rgba(79, 172, 254, 0.1);
+        }
+
+        /* Ground Floor Rooms */
+        .living-room {
+            width: 180px;
+            height: 90px;
+            top: 10px;
+            left: 10px;
+        }
+
+        .kitchen {
+            width: 180px;
+            height: 90px;
+            top: 10px;
+            right: 10px;
+        }
+
+        .dining {
+            width: 180px;
+            height: 80px;
+            bottom: 10px;
+            left: 10px;
+        }
+
+        .bathroom-gf {
+            width: 180px;
+            height: 80px;
+            bottom: 10px;
+            right: 10px;
+        }
+
+        /* First Floor Rooms */
+        .bedroom1 {
+            width: 140px;
+            height: 65px;
+            top: 10px;
+            left: 10px;
+        }
+
+        .bedroom2 {
+            width: 140px;
+            height: 65px;
+            top: 10px;
+            right: 10px;
+        }
+
+        .bathroom-ff {
+            width: 280px;
+            height: 55px;
+            bottom: 10px;
+            left: 10px;
+        }
+
+        .appliance {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .appliance:hover {
+            transform: scale(1.3);
+            z-index: 20;
+        }
+
+        .appliance.high-consumption {
+            background: #e74c3c;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.6);
+        }
+
+        .appliance.medium-consumption {
+            background: #f39c12;
+            animation: glow 3s infinite;
+            box-shadow: 0 0 15px rgba(243, 156, 18, 0.5);
+        }
+
+        .appliance.low-consumption {
+            background: #27ae60;
+            box-shadow: 0 0 10px rgba(39, 174, 96, 0.4);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(243, 156, 18, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(243, 156, 18, 0.8); }
+        }
+
+        .info-panel {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            height: fit-content;
+        }
+
+        .consumption-summary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .room-details {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .appliance-list {
+            margin-top: 1rem;
+        }
+
+        .appliance-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+        }
+
+        .appliance-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .appliance-item.high { border-left-color: #e74c3c; }
+        .appliance-item.medium { border-left-color: #f39c12; }
+        .appliance-item.low { border-left-color: #27ae60; }
+
+        .efficiency-tips {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: space-around;
+            margin: 1rem 0;
+            padding: 1rem;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: white;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .house-container {
+                height: 400px;
+            }
+            
+            .house-structure {
+                width: 300px;
+                height: 225px;
+            }
+            
+            .ground-floor {
+                width: 300px;
+                height: 150px;
+            }
+            
+            .first-floor {
+                width: 225px;
+                height: 112px;
+                left: 37px;
+                bottom: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">🏠 PowerMet - 3D House Model</div>
+            <div>
+                <a href="consumer-dashboard.html" class="nav-btn">← Back to Dashboard</a>
+                <button class="nav-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="house-viewer">
+            <div class="viewer-header">
+                <h1>🏡 Interactive Smart Home</h1>
+                <p id="meter-info">Real-time appliance monitoring</p>
+            </div>
+
+            <div class="view-controls">
+                <button class="view-btn active" onclick="setView('outside')">🏠 Outside View</button>
+                <button class="view-btn" onclick="setView('ground')">Ground Floor</button>
+                <button class="view-btn" onclick="setView('first')">First Floor</button>
+                <button class="view-btn" onclick="setView('3d')">3D Isometric</button>
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #e74c3c;"></div>
+                    High Consumption (>3kWh)
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #f39c12;"></div>
+                    Medium Consumption (1-3kWh)
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: #27ae60;"></div>
+                    Low Consumption (<1kWh)
+                </div>
+            </div>
+
+            <div class="house-container">
+                <div class="house-3d">
+                    <div class="house-structure" id="house-structure">
+                        <div class="roof"></div>
+                        
+                        <!-- First Floor -->
+                        <div class="floor first-floor">
+                            <div class="room bedroom1" onclick="selectRoom('bedroom1')" data-room="bedroom1">
+                                Bedroom 1
+                                <div class="appliance high-consumption" style="top: 10px; left: 10px;" onclick="showAppliance(event, 'AC', 'bedroom1')" title="AC">❄️</div>
+                                <div class="appliance low-consumption" style="top: 10px; right: 10px;" onclick="showAppliance(event, 'Fan', 'bedroom1')" title="Fan">💨</div>
+                                <div class="appliance low-consumption" style="bottom: 10px; left: 10px;" onclick="showAppliance(event, 'Lights', 'bedroom1')" title="Lights">💡</div>
+                            </div>
+                            <div class="room bedroom2" onclick="selectRoom('bedroom2')" data-room="bedroom2">
+                                Bedroom 2
+                                <div class="appliance medium-consumption" style="top: 10px; left: 10px;" onclick="showAppliance(event, 'TV', 'bedroom2')" title="TV">📺</div>
+                                <div class="appliance low-consumption" style="top: 10px; right: 10px;" onclick="showAppliance(event, 'Fan', 'bedroom2')" title="Fan">💨</div>
+                                <div class="appliance low-consumption" style="bottom: 10px; right: 10px;" onclick="showAppliance(event, 'Lights', 'bedroom2')" title="Lights">💡</div>
+                            </div>
+                            <div class="room bathroom-ff" onclick="selectRoom('bathroom-ff')" data-room="bathroom-ff">
+                                Bathroom
+                                <div class="appliance medium-consumption" style="top: 10px; left: 20px;" onclick="showAppliance(event, 'Geyser', 'bathroom-ff')" title="Geyser">🔥</div>
+                                <div class="appliance low-consumption" style="top: 10px; right: 20px;" onclick="showAppliance(event, 'Lights', 'bathroom-ff')" title="Lights">💡</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Ground Floor -->
+                        <div class="floor ground-floor">
+                            <div class="room living-room" onclick="selectRoom('living-room')" data-room="living-room">
+                                Living Room
+                                <div class="appliance high-consumption" style="top: 10px; left: 10px;" onclick="showAppliance(event, 'AC', 'living-room')" title="AC">❄️</div>
+                                <div class="appliance medium-consumption" style="top: 10px; right: 10px;" onclick="showAppliance(event, 'TV', 'living-room')" title="TV">📺</div>
+                                <div class="appliance low-consumption" style="bottom: 10px; left: 10px;" onclick="showAppliance(event, 'Fan', 'living-room')" title="Fan">💨</div>
+                                <div class="appliance low-consumption" style="bottom: 10px; right: 10px;" onclick="showAppliance(event, 'Lights', 'living-room')" title="Lights">💡</div>
+                            </div>
+                            <div class="room kitchen" onclick="selectRoom('kitchen')" data-room="kitchen">
+                                Kitchen
+                                <div class="appliance high-consumption" style="top: 10px; left: 10px;" onclick="showAppliance(event, 'Fridge', 'kitchen')" title="Fridge">🧊</div>
+                                <div class="appliance medium-consumption" style="top: 10px; right: 10px;" onclick="showAppliance(event, 'Microwave', 'kitchen')" title="Microwave">📟</div>
+                                <div class="appliance medium-consumption" style="bottom: 10px; left: 10px;" onclick="showAppliance(event, 'Oven', 'kitchen')" title="Oven">🔥</div>
+                                <div class="appliance low-consumption" style="bottom: 10px; right: 10px;" onclick="showAppliance(event, 'Lights', 'kitchen')" title="Lights">💡</div>
+                            </div>
+                            <div class="room dining" onclick="selectRoom('dining')" data-room="dining">
+                                Dining Room
+                                <div class="appliance low-consumption" style="top: 10px; left: 10px;" onclick="showAppliance(event, 'Fan', 'dining')" title="Fan">💨</div>
+                                <div class="appliance low-consumption" style="bottom: 10px; right: 10px;" onclick="showAppliance(event, 'Lights', 'dining')" title="Lights">💡</div>
+                            </div>
+                            <div class="room bathroom-gf" onclick="selectRoom('bathroom-gf')" data-room="bathroom-gf">
+                                Bathroom
+                                <div class="appliance medium-consumption" style="top: 10px; left: 10px;" onclick="showAppliance(event, 'Geyser', 'bathroom-gf')" title="Geyser">🔥</div>
+                                <div class="appliance medium-consumption" style="top: 10px; right: 10px;" onclick="showAppliance(event, 'Washing Machine', 'bathroom-gf')" title="Washing Machine">🌀</div>
+                                <div class="appliance low-consumption" style="bottom: 10px; right: 10px;" onclick="showAppliance(event, 'Lights', 'bathroom-gf')" title="Lights">💡</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div class="consumption-summary">
+                <h3>⚡ Real-Time Consumption</h3>
+                <div style="font-size: 2rem; margin: 1rem 0;" id="total-consumption">0.0 kWh</div>
+                <div id="consumption-cost">₹0.00 today</div>
+            </div>
+
+            <div class="room-details" id="room-details">
+                <h3>🏠 House Overview</h3>
+                <p>Click on any room to see detailed appliance consumption</p>
+                
+                <div class="appliance-list" id="appliance-list">
+                    <div class="appliance-item high">
+                        <div>
+                            <strong>🧊 Total Refrigeration</strong>
+                            <div style="font-size: 0.9rem; color: #666;">24/7 running appliances</div>
+                        </div>
+                        <div>
+                            <strong id="fridge-total">4.2 kWh</strong>
+                            <div style="font-size: 0.9rem; color: #666;">₹50.40</div>
+                        </div>
+                    </div>
+                    
+                    <div class="appliance-item high">
+                        <div>
+                            <strong>❄️ Air Conditioning</strong>
+                            <div style="font-size: 0.9rem; color: #666;">Peak hours: 12PM-4PM</div>
+                        </div>
+                        <div>
+                            <strong id="ac-total">6.8 kWh</strong>
+                            <div style="font-size: 0.9rem; color: #666;">₹81.60</div>
+                        </div>
+                    </div>
+                    
+                    <div class="appliance-item medium">
+                        <div>
+                            <strong>📺 Entertainment</strong>
+                            <div style="font-size: 0.9rem; color: #666;">TV, Gaming consoles</div>
+                        </div>
+                        <div>
+                            <strong id="tv-total">2.1 kWh</strong>
+                            <div style="font-size: 0.9rem; color: #666;">₹25.20</div>
+                        </div>
+                    </div>
+                    
+                    <div class="appliance-item low">
+                        <div>
+                            <strong>💡 Lighting</strong>
+                            <div style="font-size: 0.9rem; color: #666;">LED fixtures</div>
+                        </div>
+                        <div>
+                            <strong id="lights-total">1.2 kWh</strong>
+                            <div style="font-size: 0.9rem; color: #666;">₹14.40</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="efficiency-tips">
+                <h4>💡 Smart Tips</h4>
+                <ul style="margin-top: 0.5rem;">
+                    <li>Set AC to 24°C for optimal efficiency</li>
+                    <li>Unplug devices when not in use</li>
+                    <li>Use natural light during day time</li>
+                    <li>Run washing machine during off-peak hours</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let meterData = null;
+        let dailyData = [];
+        let selectedRoom = null;
+        let currentView = 'outside';
+
+        const applianceData = {
+            'living-room': {
+                AC: { consumption: 3.5, cost: 42.0, status: 'Running', temp: '22°C' },
+                TV: { consumption: 0.8, cost: 9.6, status: 'On', hours: '6h today' },
+                Fan: { consumption: 0.3, cost: 3.6, status: 'Speed 3', rpm: '1200' },
+                Lights: { consumption: 0.2, cost: 2.4, status: 'On', type: 'LED' }
+            },
+            'kitchen': {
+                Fridge: { consumption: 4.2, cost: 50.4, status: 'Running', temp: '4°C' },
+                Microwave: { consumption: 1.5, cost: 18.0, status: 'Standby', power: '900W' },
+                Oven: { consumption: 2.2, cost: 26.4, status: 'Off', temp: 'Room' },
+                Lights: { consumption: 0.15, cost: 1.8, status: 'On', type: 'LED' }
+            },
+            'dining': {
+                Fan: { consumption: 0.25, cost: 3.0, status: 'Speed 2', rpm: '900' },
+                Lights: { consumption: 0.1, cost: 1.2, status: 'On', type: 'LED' }
+            },
+            'bathroom-gf': {
+                Geyser: { consumption: 2.8, cost: 33.6, status: 'Heating', temp: '45°C' },
+                'Washing Machine': { consumption: 1.8, cost: 21.6, status: 'Idle', cycle: 'Cotton' },
+                Lights: { consumption: 0.08, cost: 0.96, status: 'On', type: 'LED' }
+            },
+            'bedroom1': {
+                AC: { consumption: 3.2, cost: 38.4, status: 'Running', temp: '23°C' },
+                Fan: { consumption: 0.3, cost: 3.6, status: 'Speed 2', rpm: '1000' },
+                Lights: { consumption: 0.12, cost: 1.44, status: 'On', type: 'LED' }
+            },
+            'bedroom2': {
+                TV: { consumption: 0.6, cost: 7.2, status: 'On', hours: '4h today' },
+                Fan: { consumption: 0.28, cost: 3.36, status: 'Speed 3', rpm: '1100' },
+                Lights: { consumption: 0.1, cost: 1.2, status: 'On', type: 'LED' }
+            },
+            'bathroom-ff': {
+                Geyser: { consumption: 2.5, cost: 30.0, status: 'Heating', temp: '42°C' },
+                Lights: { consumption: 0.06, cost: 0.72, status: 'On', type: 'LED' }
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            updateConsumptionSummary();
+            selectRoom('living-room');
+        });
+
+        function loadData() {
+            const storedMeterData = sessionStorage.getItem('currentMeter');
+            const storedDailyData = sessionStorage.getItem('dailyData');
+
+            if (storedMeterData) {
+                meterData = JSON.parse(storedMeterData);
+                document.getElementById('meter-info').textContent = `${meterData.SmartMeterID} | Interactive monitoring`;
+            }
+
+            if (storedDailyData) {
+                dailyData = JSON.parse(storedDailyData);
+            }
+        }
+
+        function updateConsumptionSummary() {
+            let totalConsumption = 0;
+            let totalCost = 0;
+
+            Object.values(applianceData).forEach(room => {
+                Object.values(room).forEach(appliance => {
+                    totalConsumption += appliance.consumption;
+                    totalCost += appliance.cost;
+                });
+            });
+
+            document.getElementById('total-consumption').textContent = `${totalConsumption.toFixed(1)} kWh`;
+            document.getElementById('consumption-cost').textContent = `₹${totalCost.toFixed(2)} today`;
+        }
+
+        function setView(view) {
+            currentView = view;
+            
+            // Update active button
+            document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const houseStructure = document.getElementById('house-structure');
+            
+            switch(view) {
+                case 'outside':
+                    houseStructure.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                    break;
+                case 'ground':
+                    houseStructure.style.transform = 'rotateX(45deg) rotateY(0deg) translateZ(100px)';
+                    document.querySelector('.first-floor').style.opacity = '0.3';
+                    break;
+                case 'first':
+                    houseStructure.style.transform = 'rotateX(45deg) rotateY(0deg) translateZ(200px)';
+                    document.querySelector('.ground-floor').style.opacity = '0.3';
+                    break;
+                case '3d':
+                    houseStructure.style.transform = 'rotateX(20deg) rotateY(25deg) rotateZ(5deg)';
+                    document.querySelector('.first-floor').style.opacity = '1';
+                    document.querySelector('.ground-floor').style.opacity = '1';
+                    break;
+            }
+        }
+
+        function selectRoom(roomId) {
+            // Remove active class from all rooms
+            document.querySelectorAll('.room').forEach(room => room.classList.remove('active'));
+            
+            // Add active class to selected room
+            const room = document.querySelector(`[data-room="${roomId}"]`);
+            if (room) {
+                room.classList.add('active');
+            }
+            
+            selectedRoom = roomId;
+            updateRoomDetails(roomId);
+        }
+
+        function updateRoomDetails(roomId) {
+            const roomData = applianceData[roomId];
+            if (!roomData) return;
+
+            const roomNames = {
+                'living-room': 'Living Room',
+                'kitchen': 'Kitchen',
+                'dining': 'Dining Room',
+                'bathroom-gf': 'Bathroom (Ground Floor)',
+                'bedroom1': 'Bedroom 1',
+                'bedroom2': 'Bedroom 2',
+                'bathroom-ff': 'Bathroom (First Floor)'
+            };
+
+            let totalRoomConsumption = 0;
+            let totalRoomCost = 0;
+
+            let applianceHtml = '';
+            Object.entries(roomData).forEach(([appliance, data]) => {
+                totalRoomConsumption += data.consumption;
+                totalRoomCost += data.cost;
+                
+                let consumptionClass = 'low';
+                if (data.consumption > 3) consumptionClass = 'high';
+                else if (data.consumption > 1) consumptionClass = 'medium';
+
+                applianceHtml += `
+                    <div class="appliance-item ${consumptionClass}" onclick="showApplianceDetails('${appliance}', '${roomId}')">
+                        <div>
+                            <strong>${getApplianceIcon(appliance)} ${appliance}</strong>
+                            <div style="font-size: 0.9rem; color: #666;">${data.status}</div>
+                        </div>
+                        <div>
+                            <strong>${data.consumption.toFixed(1)} kWh</strong>
+                            <div style="font-size: 0.9rem; color: #666;">₹${data.cost.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('room-details').innerHTML = `
+                <h3>🏠 ${roomNames[roomId]}</h3>
+                <div style="display: flex; justify-content: space-between; margin: 1rem 0; padding: 1rem; background: #e3f2fd; border-radius: 8px;">
+                    <div>
+                        <strong>Total Consumption</strong>
+                        <div style="font-size: 1.2rem; color: #1976d2;">${totalRoomConsumption.toFixed(1)} kWh</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <strong>Total Cost</strong>
+                        <div style="font-size: 1.2rem; color: #1976d2;">₹${totalRoomCost.toFixed(2)}</div>
+                    </div>
+                </div>
+                <div class="appliance-list">
+                    ${applianceHtml}
+                </div>
+            `;
+        }
+
+        function showAppliance(event, appliance, room) {
+            event.stopPropagation();
+            showApplianceDetails(appliance, room);
+        }
+
+        function showApplianceDetails(appliance, room) {
+            const data = applianceData[room][appliance];
+            const icon = getApplianceIcon(appliance);
+            
+            alert(`${icon} ${appliance} Details\n\n` +
+                  `Room: ${room.replace('-', ' ').toUpperCase()}\n` +
+                  `Consumption: ${data.consumption.toFixed(1)} kWh\n` +
+                  `Cost Today: ₹${data.cost.toFixed(2)}\n` +
+                  `Status: ${data.status}\n` +
+                  `Additional Info: ${getAdditionalInfo(appliance, data)}\n\n` +
+                  `💡 Efficiency Tip: ${getEfficiencyTip(appliance)}`);
+        }
+
+        function getApplianceIcon(appliance) {
+            const icons = {
+                'AC': '❄️',
+                'TV': '📺',
+                'Fan': '💨',
+                'Lights': '💡',
+                'Fridge': '🧊',
+                'Microwave': '📟',
+                'Oven': '🔥',
+                'Geyser': '🔥',
+                'Washing Machine': '🌀'
+            };
+            return icons[appliance] || '⚡';
+        }
+
+        function getAdditionalInfo(appliance, data) {
+            if (data.temp) return `Temperature: ${data.temp}`;
+            if (data.hours) return `Usage: ${data.hours}`;
+            if (data.rpm) return `Speed: ${data.rpm} RPM`;
+            if (data.power) return `Power: ${data.power}`;
+            if (data.cycle) return `Mode: ${data.cycle}`;
+            if (data.type) return `Type: ${data.type}`;
+            return 'Operating normally';
+        }
+
+        function getEfficiencyTip(appliance) {
+            const tips = {
+                'AC': 'Set to 24°C for optimal efficiency. Clean filters monthly.',
+                'TV': 'Adjust brightness and enable power saving mode.',
+                'Fan': 'Use with AC to circulate air, allowing higher AC temperature.',
+                'Lights': 'Switch to LED bulbs and use natural light during day.',
+                'Fridge': 'Keep at 4°C. Check door seals and avoid frequent opening.',
+                'Microwave': 'Use appropriate power levels and cover food.',
+                'Oven': 'Preheat only when necessary. Use glass/ceramic dishes.',
+                'Geyser': 'Set to 45°C and use timer switches.',
+                'Washing Machine': 'Use cold water and full loads for efficiency.'
+            };
+            return tips[appliance] || 'Regular maintenance improves efficiency.';
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = 'index.html';
+        }
+
+        // Auto-rotate through rooms every 10 seconds for demo
+        let autoRotateInterval;
+        const rooms = ['living-room', 'kitchen', 'dining', 'bathroom-gf', 'bedroom1', 'bedroom2', 'bathroom-ff'];
+        let currentRoomIndex = 0;
+
+        function startAutoRotate() {
+            autoRotateInterval = setInterval(() => {
+                currentRoomIndex = (currentRoomIndex + 1) % rooms.length;
+                selectRoom(rooms[currentRoomIndex]);
+            }, 8000);
+        }
+
+        function stopAutoRotate() {
+            if (autoRotateInterval) {
+                clearInterval(autoRotateInterval);
+            }
+        }
+
+        // Start auto-rotation after 5 seconds
+        setTimeout(startAutoRotate, 5000);
+
+        // Stop auto-rotation when user interacts
+        document.addEventListener('click', function() {
+            stopAutoRotate();
+        });
+    </script>
+</body>
+</html>

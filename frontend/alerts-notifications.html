@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerMet - Alerts & Notifications</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            margin-left: 1rem;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page-header {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .alert-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .summary-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 1rem 0;
+        }
+
+        .critical { color: #e74c3c; }
+        .warning { color: #f39c12; }
+        .info { color: #3498db; }
+        .success { color: #27ae60; }
+
+        .alerts-section {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .alert-filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 0.75rem 1.5rem;
+            border: 2px solid #4facfe;
+            background: white;
+            color: #4facfe;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .filter-btn.active {
+            background: #4facfe;
+            color: white;
+        }
+
+        .filter-btn:hover {
+            background: #4facfe;
+            color: white;
+        }
+
+        .alert-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 5px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .alert-item:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .alert-critical {
+            border-left-color: #e74c3c;
+        }
+
+        .alert-warning {
+            border-left-color: #f39c12;
+        }
+
+        .alert-info {
+            border-left-color: #3498db;
+        }
+
+        .alert-success {
+            border-left-color: #27ae60;
+        }
+
+        .alert-content {
+            flex: 1;
+        }
+
+        .alert-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .alert-description {
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-timestamp {
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .alert-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn.primary {
+            background: #4facfe;
+            color: white;
+        }
+
+        .action-btn.secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .smart-recommendations {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .recommendation-item {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .settings-section {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: #4facfe;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active::after {
+            left: 33px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .alert-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .alert-actions {
+                margin-top: 1rem;
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">🚨 PowerMet - Alerts & Notifications</div>
+            <div>
+                <a href="consumer-dashboard.html" class="nav-btn">← Back to Dashboard</a>
+                <button class="nav-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Alerts & Notifications Center</h1>
+            <p id="meter-info">Smart monitoring and intelligent recommendations</p>
+        </div>
+
+        <div class="alert-summary">
+            <div class="summary-card">
+                <h3>🔴 Critical Alerts</h3>
+                <div class="summary-number critical" id="critical-count">0</div>
+                <p>Require immediate attention</p>
+            </div>
+            
+            <div class="summary-card">
+                <h3>🟡 Warnings</h3>
+                <div class="summary-number warning" id="warning-count">0</div>
+                <p>Need monitoring</p>
+            </div>
+            
+            <div class="summary-card">
+                <h3>🔵 Information</h3>
+                <div class="summary-number info" id="info-count">0</div>
+                <p>General updates</p>
+            </div>
+            
+            <div class="summary-card">
+                <h3>🟢 System Status</h3>
+                <div class="summary-number success">GOOD</div>
+                <p>All systems operational</p>
+            </div>
+        </div>
+
+        <div class="alerts-section">
+            <h2>📋 Recent Alerts</h2>
+            
+            <div class="alert-filters">
+                <button class="filter-btn active" onclick="filterAlerts('all')">All Alerts</button>
+                <button class="filter-btn" onclick="filterAlerts('critical')">Critical</button>
+                <button class="filter-btn" onclick="filterAlerts('warning')">Warnings</button>
+                <button class="filter-btn" onclick="filterAlerts('info')">Information</button>
+            </div>
+            
+            <div id="alerts-container">
+                <!-- Alerts will be loaded here -->
+            </div>
+        </div>
+
+        <div class="smart-recommendations">
+            <h2>💡 Smart Recommendations</h2>
+            <div id="recommendations-container">
+                <!-- Recommendations will be loaded here -->
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <h2>⚙️ Notification Settings</h2>
+            
+            <div class="setting-item">
+                <div>
+                    <strong>High Consumption Alerts</strong>
+                    <div style="color: #666; font-size: 0.9rem;">Get notified when daily usage exceeds 25 kWh</div>
+                </div>
+                <div class="toggle-switch active" onclick="toggleSetting(this)"></div>
+            </div>
+            
+            <div class="setting-item">
+                <div>
+                    <strong>Bill Reminder</strong>
+                    <div style="color: #666; font-size: 0.9rem;">Receive payment reminders 3 days before due date</div>
+                </div>
+                <div class="toggle-switch active" onclick="toggleSetting(this)"></div>
+            </div>
+            
+            <div class="setting-item">
+                <div>
+                    <strong>Appliance Malfunction Detection</strong>
+                    <div style="color: #666; font-size: 0.9rem;">Alert when appliances show unusual consumption patterns</div>
+                </div>
+                <div class="toggle-switch active" onclick="toggleSetting(this)"></div>
+            </div>
+            
+            <div class="setting-item">
+                <div>
+                    <strong>Energy Saving Tips</strong>
+                    <div style="color: #666; font-size: 0.9rem;">Weekly tips to reduce electricity consumption</div>
+                </div>
+                <div class="toggle-switch" onclick="toggleSetting(this)"></div>
+            </div>
+            
+            <div class="setting-item">
+                <div>
+                    <strong>SMS Notifications</strong>
+                    <div style="color: #666; font-size: 0.9rem;">Send critical alerts via SMS</div>
+                </div>
+                <div class="toggle-switch active" onclick="toggleSetting(this)"></div>
+            </div>
+            
+            <div class="setting-item">
+                <div>
+                    <strong>Email Reports</strong>
+                    <div style="color: #666; font-size: 0.9rem;">Monthly consumption reports via email</div>
+                </div>
+                <div class="toggle-switch" onclick="toggleSetting(this)"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let meterData = null;
+        let dailyData = [];
+        let alerts = [];
+        let currentFilter = 'all';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            generateAlerts();
+            displayAlerts();
+            generateRecommendations();
+        });
+
+        function loadData() {
+            const storedMeterData = sessionStorage.getItem('currentMeter');
+            const storedDailyData = sessionStorage.getItem('dailyData');
+
+            if (storedMeterData) {
+                meterData = JSON.parse(storedMeterData);
+                document.getElementById('meter-info').textContent = `${meterData.SmartMeterID} | ${meterData.Region}, ${meterData.Zone}`;
+            }
+
+            if (storedDailyData) {
+                dailyData = JSON.parse(storedDailyData);
+            }
+        }
+
+        function generateAlerts() {
+            alerts = [];
+
+            if (dailyData.length > 0) {
+                // High consumption alerts
+                const highConsumptionDays = dailyData.filter(day => day.totalConsumption > 25);
+                highConsumptionDays.forEach(day => {
+                    alerts.push({
+                        type: 'warning',
+                        title: `High Consumption Alert - Day ${day.day}`,
+                        description: `Consumption reached ${day.totalConsumption.toFixed(2)} kWh, which is above the recommended 25 kWh daily limit.`,
+                        timestamp: getRelativeTime(day.day),
+                        actions: ['View Details', 'Acknowledge']
+                    });
+                });
+
+                // Bill payment reminder
+                const totalPaid = parseFloat(localStorage.getItem('powermet_paid_amount') || '0');
+                const totalBill = parseFloat(meterData.MonthlyCost_INR);
+                if (totalBill - totalPaid > 0) {
+                    alerts.push({
+                        type: 'info',
+                        title: 'Payment Reminder',
+                        description: `Outstanding amount: ₹${(totalBill - totalPaid).toFixed(2)}. Payment due in 3 days.`,
+                        timestamp: '2 hours ago',
+                        actions: ['Pay Now', 'Set Reminder']
+                    });
+                }
+
+                // Appliance efficiency alerts
+                const avgAC = dailyData.reduce((sum, day) => sum + day.appliances.AC, 0) / dailyData.length;
+                if (avgAC > 4) {
+                    alerts.push({
+                        type: 'warning',
+                        title: 'AC High Consumption',
+                        description: `Air Conditioner consuming ${avgAC.toFixed(2)} kWh daily. Consider checking filter or thermostat settings.`,
+                        timestamp: '1 day ago',
+                        actions: ['View Tips', 'Schedule Service']
+                    });
+                }
+
+                // System status alerts
+                alerts.push({
+                    type: 'success',
+                    title: 'Smart Meter Status',
+                    description: 'Smart meter is functioning normally. All readings are being recorded accurately.',
+                    timestamp: '5 minutes ago',
+                    actions: ['View Report']
+                });
+
+                // Energy efficiency tip
+                alerts.push({
+                    type: 'info',
+                    title: 'Energy Saving Opportunity',
+                    description: 'You can save up to ₹200/month by optimizing your appliance usage during off-peak hours.',
+                    timestamp: '1 hour ago',
+                    actions: ['Learn More', 'Set Schedule']
+                });
+
+                // Peak usage alert
+                const peakDay = dailyData.reduce((max, day) => day.totalConsumption > max.totalConsumption ? day : max);
+                alerts.push({
+                    type: 'critical',
+                    title: 'Peak Usage Detected',
+                    description: `Highest consumption of ${peakDay.totalConsumption.toFixed(2)} kWh recorded on Day ${peakDay.day}. Check for any unusual appliance activity.`,
+                    timestamp: getRelativeTime(peakDay.day),
+                    actions: ['Investigate', 'Contact Support']
+                });
+            }
+
+            updateAlertCounts();
+        }
+
+        function updateAlertCounts() {
+            const counts = {
+                critical: alerts.filter(a => a.type === 'critical').length,
+                warning: alerts.filter(a => a.type === 'warning').length,
+                info: alerts.filter(a => a.type === 'info').length
+            };
+
+            document.getElementById('critical-count').textContent = counts.critical;
+            document.getElementById('warning-count').textContent = counts.warning;
+            document.getElementById('info-count').textContent = counts.info;
+        }
+
+        function displayAlerts() {
+            const container = document.getElementById('alerts-container');
+            const filteredAlerts = currentFilter === 'all' ? alerts : alerts.filter(a => a.type === currentFilter);
+
+            container.innerHTML = filteredAlerts.map(alert => `
+                <div class="alert-item alert-${alert.type}">
+                    <div class="alert-content">
+                        <div class="alert-title">${getAlertIcon(alert.type)} ${alert.title}</div>
+                        <div class="alert-description">${alert.description}</div>
+                        <div class="alert-timestamp">⏰ ${alert.timestamp}</div>
+                    </div>
+                    <div class="alert-actions">
+                        ${alert.actions.map(action => `
+                            <button class="action-btn primary" onclick="handleAlertAction('${action}', '${alert.title}')">
+                                ${action}
+                            </button>
+                        `).join('')}
+                        <button class="action-btn secondary" onclick="dismissAlert(this)">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function generateRecommendations() {
+            const recommendations = [
+                {
+                    title: '🌟 Optimize AC Usage',
+                    description: 'Set your AC to 24°C instead of 22°C to save up to 20% on cooling costs. Your current AC consumption suggests potential for optimization.',
+                    savings: '₹150/month'
+                },
+                {
+                    title: '💡 LED Upgrade Recommendation',
+                    description: 'Replace remaining incandescent bulbs with LED lights. Based on your lighting consumption, this could reduce lighting costs significantly.',
+                    savings: '₹80/month'
+                },
+                {
+                    title: '⚡ Load Shifting Opportunity',
+                    description: 'Run washing machine and other heavy appliances during off-peak hours (10 PM - 6 AM) to take advantage of lower rates.',
+                    savings: '₹120/month'
+                },
+                {
+                    title: '🔌 Standby Power Reduction',
+                    description: 'Unplug electronics when not in use. Your baseline consumption suggests some phantom loads that could be eliminated.',
+                    savings: '₹60/month'
+                }
+            ];
+
+            const container = document.getElementById('recommendations-container');
+            container.innerHTML = recommendations.map(rec => `
+                <div class="recommendation-item">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <strong>${rec.title}</strong>
+                            <div style="margin-top: 0.5rem; opacity: 0.9;">${rec.description}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 1.2rem; font-weight: bold;">💰 ${rec.savings}</div>
+                            <button onclick="implementRecommendation('${rec.title}')" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 0.5rem 1rem; border-radius: 5px; margin-top: 0.5rem; cursor: pointer;">
+                                Implement
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getAlertIcon(type) {
+            const icons = {
+                critical: '🔴',
+                warning: '🟡',
+                info: '🔵',
+                success: '🟢'
+            };
+            return icons[type] || '⚪';
+        }
+
+        function getRelativeTime(day) {
+            const daysAgo = 30 - day;
+            if (daysAgo === 0) return 'Today';
+            if (daysAgo === 1) return 'Yesterday';
+            return `${daysAgo} days ago`;
+        }
+
+        function filterAlerts(type) {
+            currentFilter = type;
+            
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            displayAlerts();
+        }
+
+        function handleAlertAction(action, alertTitle) {
+            switch(action) {
+                case 'View Details':
+                    alert(`📊 Detailed analysis for: ${alertTitle}\n\nThis will open a comprehensive view with consumption patterns, comparative analysis, and actionable insights.`);
+                    break;
+                case 'Pay Now':
+                    window.location.href = 'payment-center.html';
+                    break;
+                case 'Learn More':
+                    alert('💡 Energy Saving Tips:\n\n• Use appliances during off-peak hours\n• Set AC to optimal temperature (24°C)\n• Unplug devices when not in use\n• Regular maintenance of appliances\n• Use natural lighting when possible');
+                    break;
+                case 'Schedule Service':
+                    alert('🔧 Service Scheduled!\n\nAC maintenance has been scheduled for next week. You will receive a confirmation SMS with technician details.');
+                    break;
+                case 'Contact Support':
+                    alert('📞 Support Contact:\n\nPhone: 1800-123-4567\nEmail: support@powermet.gov.in\nChat: Available 24/7 on website\n\nTicket created: #PM' + Date.now());
+                    break;
+                default:
+                    alert(`Action: ${action}\n\nThis feature will be implemented based on the specific action type and alert context.`);
+            }
+        }
+
+        function dismissAlert(element) {
+            element.closest('.alert-item').style.opacity = '0';
+            setTimeout(() => {
+                element.closest('.alert-item').remove();
+            }, 300);
+        }
+
+        function implementRecommendation(title) {
+            alert(`✅ Implementing: ${title}\n\nThis recommendation has been added to your energy optimization plan. You will receive step-by-step guidance via notifications.`);
+        }
+
+        function toggleSetting(element) {
+            element.classList.toggle('active');
+            const isActive = element.classList.contains('active');
+            
+            // Save setting to localStorage
+            const settingText = element.previousElementSibling.querySelector('strong').textContent;
+            localStorage.setItem(`powermet_setting_${settingText}`, isActive);
+            
+            // Show feedback
+            const status = isActive ? 'enabled' : 'disabled';
+            const toast = document.createElement('div');
+            toast.style.cssText = 'position: fixed; top: 20px; right: 20px; background: #27ae60; color: white; padding: 1rem; border-radius: 5px; z-index: 1000;';
+            toast.textContent = `${settingText} ${status}`;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                document.body.removeChild(toast);
+            }, 2000);
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
